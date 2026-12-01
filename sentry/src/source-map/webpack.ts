@@ -1,0 +1,49 @@
+import { type MapLoader, splitScriptUrl } from "./source-map.js";
+
+export { enrichReportData, type MapLoader } from "./source-map.js";
+
+interface AssetMapStore {
+  put(file: string, content: string): void;
+  loadMap: MapLoader;
+}
+
+function normalizeAssetPath(file: string): string {
+  return file.replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+export function createAssetMapStore(): AssetMapStore {
+  const maps = new Map<string, string>();
+
+  const put = (file: string, content: string): void => {
+    const normalized = normalizeAssetPath(file);
+    if (normalized.endsWith(".map")) {
+      maps.set(normalized, content);
+    }
+  };
+
+  const loadMap: MapLoader = async (url) => {
+    const { pathname } = splitScriptUrl(url);
+    const rel = normalizeAssetPath(pathname);
+    if (!rel) return null;
+
+    let raw = maps.get(`${rel}.map`);
+    if (raw === undefined) {
+      const base = `${rel.split("/").pop()}.map`;
+      for (const [file, content] of maps) {
+        if (file === base || file.endsWith(`/${base}`)) {
+          raw = content;
+          break;
+        }
+      }
+    }
+    if (raw === undefined) return null;
+
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  };
+
+  return { put, loadMap };
+}
