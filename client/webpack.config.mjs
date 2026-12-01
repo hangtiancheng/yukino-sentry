@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import CopyWebpackPlugin from "copy-webpack-plugin";
+import webpack from "webpack";
 import HtmlWebpackPlugin from "html-webpack-plugin";
-import MiniCssExtractPlugin from "mini-css-extract-plugin";
 import PageRoutesPlugin from "./plugins/webpack-plugin-page-routes.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -31,6 +30,11 @@ export default (env, argv) => {
       sourceMapFilename: ".sourcemaps/[file].map",
       publicPath: "/",
       clean: true,
+      cssFilename: isDev ? "[name].css" : "[name].[contenthash:8].css",
+      cssChunkFilename: isDev ? "[name].css" : "[name].[contenthash:8].css",
+    },
+    experiments: {
+      css: true,
     },
     resolve: {
       extensions: [".tsx", ".ts", ".js"],
@@ -65,9 +69,8 @@ export default (env, argv) => {
         },
         {
           test: /\.css$/,
+          type: "css/auto",
           use: [
-            isDev ? "style-loader" : MiniCssExtractPlugin.loader,
-            "css-loader",
             {
               loader: "postcss-loader",
               options: {
@@ -85,16 +88,9 @@ export default (env, argv) => {
     plugins: [
       new PageRoutesPlugin(),
       new HtmlWebpackPlugin({ templateContent: htmlTemplate }),
-      new CopyWebpackPlugin({
-        patterns: [{ from: "public", to: ".", noErrorOnMissing: true }],
+      new webpack.CopyPlugin({
+        patterns: [{ from: "public", to: "." }],
       }),
-      ...(isDev
-        ? []
-        : [
-            new MiniCssExtractPlugin({
-              filename: "[name].[contenthash:8].css",
-            }),
-          ]),
     ],
   };
 
