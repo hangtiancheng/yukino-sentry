@@ -19,7 +19,7 @@ import {
 import { destroy, flush, init, traceError } from "@/index.js";
 import type { InitOptions } from "@/core/options-schema.js";
 import { reportDataListSchema } from "@/reporter/report-data-schema.js";
-import type { IReportData } from "@/types/index.js";
+import type { ReportData } from "@/types/index.js";
 import { getBaseData, sentry } from "@/utils/index.js";
 import { findPayload, getPayloads } from "./report-payloads.js";
 
@@ -316,7 +316,7 @@ describe("report shell trace dimension", () => {
 
   it("lifts the payload trace id onto the report shell", async () => {
     vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
-    const captured: IReportData[] = [];
+    const captured: ReportData[] = [];
     init({
       dsn: "/api/log",
       cacheMaxLength: 1,

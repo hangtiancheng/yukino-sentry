@@ -1,8 +1,8 @@
-import type { IReportData } from "../types";
+import type { ReportData } from "../types";
 import { isBrowserRuntime, sentryLogger, sentry } from "../utils";
 import { reportDataListSchema } from "./report-data-schema.js";
 
-export function loadOfflineCache(): IReportData[] {
+export function loadOfflineCache(): ReportData[] {
   if (!isBrowserRuntime()) return [];
   try {
     const cache = localStorage.getItem(sentry.options.offlineCacheKey);
@@ -18,7 +18,7 @@ export function loadOfflineCache(): IReportData[] {
   }
 }
 
-export function saveOfflineCache(events: readonly IReportData[]): void {
+export function saveOfflineCache(events: readonly ReportData[]): void {
   if (!isBrowserRuntime()) return;
   try {
     localStorage.setItem(

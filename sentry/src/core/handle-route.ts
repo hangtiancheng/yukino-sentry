@@ -1,8 +1,8 @@
 import {
   EventType,
-  type IBaseDataWithEvent,
-  type IRouteData,
-  type TEventHandler,
+  type BaseDataWithEvent,
+  type RouteData,
+  type EventHandler,
 } from "../types";
 import { UNKNOWN } from "../constants";
 import { event2breadcrumb } from "../utils";
@@ -13,13 +13,13 @@ function isHashChangeEvent(value: unknown): value is HashChangeEvent {
   return value instanceof HashChangeEvent;
 }
 
-export const handleHistory: TEventHandler<IRouteData> = ({
+export const handleHistory: EventHandler<RouteData> = ({
   from,
   to,
   ...rest
-}: IRouteData) => {
+}: RouteData) => {
   const routeChange = `${from} => ${to}`;
-  const routeData: IRouteData = {
+  const routeData: RouteData = {
     ...rest,
     name: routeChange,
     message: routeChange,
@@ -34,14 +34,14 @@ export const handleHistory: TEventHandler<IRouteData> = ({
   recordRoutePageView(to, from, "HistoryChange");
 };
 
-export const handleHashChange: TEventHandler<IBaseDataWithEvent> = ({
+export const handleHashChange: EventHandler<BaseDataWithEvent> = ({
   extra,
   ...rest
-}: IBaseDataWithEvent) => {
+}: BaseDataWithEvent) => {
   const from = isHashChangeEvent(extra) ? extra.oldURL : UNKNOWN;
   const to = isHashChangeEvent(extra) ? extra.newURL : UNKNOWN;
   const pathChange = `${from} => ${to}`;
-  const routeData: IRouteData = {
+  const routeData: RouteData = {
     ...rest,
     name: pathChange,
     message: pathChange,

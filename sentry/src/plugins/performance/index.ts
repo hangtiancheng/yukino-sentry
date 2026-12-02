@@ -1,4 +1,4 @@
-import { EventType, SentryPlugin, type IPerformanceData } from "../../types";
+import { EventType, SentryPlugin, type PerformanceData } from "../../types";
 
 import reporter from "../../reporter";
 
@@ -39,13 +39,13 @@ class PerformancePlugin extends SentryPlugin {
     this.cleanups = [];
   }
 
-  private report(data: IPerformanceData): void {
+  private report(data: PerformanceData): void {
     reporter.send(data);
   }
 
   private startWebVitals(): Cleanup {
     try {
-      return getWebVitals((data: IPerformanceData) => {
+      return getWebVitals((data: PerformanceData) => {
         this.report(data);
       });
     } catch {
@@ -58,7 +58,7 @@ class PerformancePlugin extends SentryPlugin {
       return noop;
     }
     const observer = new globalThis.PerformanceObserver((entryList) => {
-      const longTaskData: IPerformanceData = {
+      const longTaskData: PerformanceData = {
         ...getBaseData(),
         name: "LongTask",
         type: EventType.Performance,
@@ -101,7 +101,7 @@ class PerformancePlugin extends SentryPlugin {
       typeof globalThis.performance.measureUserAgentSpecificMemory ===
         "function"
     ) {
-      const memoryData: IPerformanceData = {
+      const memoryData: PerformanceData = {
         ...getBaseData(),
         name: "Memory",
         type: EventType.Performance,

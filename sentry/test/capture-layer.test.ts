@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
 import { handleHttp, handleUnhandledRejection } from "@/core/handlers.js";
 import { destroy, init } from "@/index.js";
-import { EventType, Status, type IHttpData } from "@/types/index.js";
+import { EventType, Status, type HttpData } from "@/types/index.js";
 import { getBaseData, sentry } from "@/utils/index.js";
 import { findPayload, getPayloads } from "./report-payloads.js";
 
 function createHttpData(
   statusCode: number,
   serverTiming: readonly string[] = [],
-): IHttpData {
+): HttpData {
   return {
     id: "http-event",
     traceId: "trace-http",

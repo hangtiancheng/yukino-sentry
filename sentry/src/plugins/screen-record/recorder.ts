@@ -1,7 +1,7 @@
 import {
   EventType,
-  type IDataReporter,
-  type IScreenRecordData,
+  type DataReporter,
+  type ScreenRecordData,
 } from "../../types";
 
 import { getBaseData, noop, sentry, sentryLogger } from "../../utils";
@@ -52,7 +52,7 @@ function base64ToBytes(value: string): Uint8Array {
 }
 
 export async function recorder(
-  reporter: IDataReporter,
+  reporter: DataReporter,
   recordOptions: ScreenRecordPrivacyOptions = {},
 ): Promise<Cleanup> {
   sentryLogger.info("Initializing web recorder...");
@@ -90,7 +90,7 @@ export async function recorder(
         recordWindow.push(result.data);
         pruneWindow(result.data.timestamp);
         if (sentry.shouldScreenRecord && recordWindow.length > 0) {
-          const screenRecordData: IScreenRecordData = {
+          const screenRecordData: ScreenRecordData = {
             ...getBaseData(),
             name: "ScreenRecord",
             type: EventType.ScreenRecord,

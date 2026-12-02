@@ -1,14 +1,14 @@
 import {
   EventType,
   Status,
-  type IPerformanceData,
-  type IPerformanceResourceTiming,
+  type PerformanceData,
+  type PerformanceResourceTiming as ResourceTimingData,
 } from "../../types";
 import { getBaseData, noop, sentry } from "../../utils";
 import type { Cleanup } from "../../utils/decorate-prop.js";
 import { supportsPerformanceEntryType } from "./performance-observer-support.js";
 
-type ResourceReporter = (data: IPerformanceData) => void;
+type ResourceReporter = (data: PerformanceData) => void;
 
 const excludedInitiatorTypes = new Set(["fetch", "xmlhttprequest", "beacon"]);
 
@@ -38,7 +38,7 @@ function shouldReportResource(entry: PerformanceResourceTiming): boolean {
 
 function toResourceTiming(
   entry: PerformanceResourceTiming,
-): IPerformanceResourceTiming {
+): ResourceTimingData {
   return {
     name: entry.name,
     initiatorType: entry.initiatorType,
@@ -53,8 +53,8 @@ function toResourceTiming(
 }
 
 export function createResourceTimingData(
-  resource: IPerformanceResourceTiming,
-): IPerformanceData {
+  resource: ResourceTimingData,
+): PerformanceData {
   return {
     ...getBaseData(),
     type: EventType.Performance,
@@ -70,7 +70,7 @@ function isFromCache(entry: PerformanceResourceTiming): boolean {
   return entry.transferSize === 0 || entry.encodedBodySize === 0;
 }
 
-export function getResourceList(): readonly IPerformanceResourceTiming[] {
+export function getResourceList(): readonly ResourceTimingData[] {
   if (!canUsePerformanceEntries()) {
     return [];
   }
@@ -81,7 +81,7 @@ export function getResourceList(): readonly IPerformanceResourceTiming[] {
     .map(toResourceTiming);
 }
 
-export function getInitialResourceListData(): IPerformanceData {
+export function getInitialResourceListData(): PerformanceData {
   return {
     ...getBaseData(),
     name: "ResourceList",

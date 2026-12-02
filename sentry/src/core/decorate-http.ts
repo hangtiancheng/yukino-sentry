@@ -1,5 +1,5 @@
 import { TRACEPARENT_HEADER } from "../constants/index.js";
-import { EventType, type IHttpData, type WithSentry } from "../types";
+import { EventType, type HttpData, type WithSentry } from "../types";
 import {
   decorateProp,
   getBaseData,
@@ -18,7 +18,7 @@ import {
   shouldPropagateTrace,
 } from "./trace.js";
 
-type TXhrProtoOpen = (
+type XhrProtoOpen = (
   method: string,
   url: string | URL,
   async?: boolean,
@@ -42,9 +42,9 @@ export function pubXhr(): Cleanup {
   const cleanupOpen = decorateProp(
     xhrProto,
     "open",
-    (oldPropVal: TXhrProtoOpen) => {
+    (oldPropVal: XhrProtoOpen) => {
       return function (
-        this: WithSentry<XMLHttpRequest, IHttpData>,
+        this: WithSentry<XMLHttpRequest, HttpData>,
         method: string,
         url: string | URL,
         async?: boolean,
@@ -66,7 +66,7 @@ export function pubXhr(): Cleanup {
   );
   const cleanupSend = decorateProp(xhrProto, "send", (oldPropVal) => {
     return function (
-      this: WithSentry<XMLHttpRequest, IHttpData>,
+      this: WithSentry<XMLHttpRequest, HttpData>,
       body?: Document | XMLHttpRequestBodyInit | null | undefined,
     ) {
       if (!this.__sentry__) return oldPropVal.call(this, body);
@@ -148,7 +148,7 @@ export function pubFetch(): Cleanup {
       if (shouldIgnoreRequest(method, api)) {
         return oldPropVal.call(globalThis, input, options);
       }
-      const httpData: IHttpData = {
+      const httpData: HttpData = {
         ...getBaseData(),
         type: EventType.Fetch,
         method,
@@ -209,7 +209,7 @@ function shouldIgnoreRequest(method: string, api: string): boolean {
 function withTraceparentHeader(
   input: RequestInfo | URL,
   options: RequestInit | undefined,
-  httpData: IHttpData,
+  httpData: HttpData,
 ): RequestInit {
   const isRequest = typeof Request !== "undefined" && input instanceof Request;
   const headers = new Headers(isRequest ? input.headers : options?.headers);

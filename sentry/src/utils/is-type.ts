@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { IExtendedErrorEvent } from "../types";
+import type { ExtendedErrorEvent } from "../types";
 
 function isHTMLElement(node: Node): node is HTMLElement {
   return node.nodeType === Node.ELEMENT_NODE;
@@ -18,7 +18,7 @@ const resourceTargetSchema = z.union([
   z.looseObject({ localName: z.string(), href: z.string().min(1) }),
 ]);
 
-function isIExtendedErrorEvent(err: unknown): err is IExtendedErrorEvent {
+function isIExtendedErrorEvent(err: unknown): err is ExtendedErrorEvent {
   return (
     typeof Event !== "undefined" &&
     err instanceof Event &&

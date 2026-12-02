@@ -1,7 +1,7 @@
 import {
   EventType,
-  type IPerformanceData,
-  type TOnReportPerformanceData,
+  type PerformanceData,
+  type OnReportPerformanceData,
 } from "../../types";
 
 import {
@@ -21,17 +21,17 @@ import { getBaseData, metric2perfData, sentryLogger } from "../../utils";
 import type { Cleanup } from "../../utils/decorate-prop.js";
 import { getFirstScreenPaint } from "./first-screen-paint.js";
 
-function getMetricDuration(data: IPerformanceData): number | undefined {
+function getMetricDuration(data: PerformanceData): number | undefined {
   if ("value" in data && typeof data.value === "number") {
     return Math.round(data.value);
   }
   return undefined;
 }
 
-export function getWebVitals(onReport: TOnReportPerformanceData): Cleanup {
+export function getWebVitals(onReport: OnReportPerformanceData): Cleanup {
   sentryLogger.info("Starting web vitals monitoring...");
 
-  const reportAndLog = (data: IPerformanceData) => {
+  const reportAndLog = (data: PerformanceData) => {
     sentryLogger.success(`Metric: ${data.name}`, data, getMetricDuration(data));
     onReport(data);
   };
@@ -57,7 +57,7 @@ export function getWebVitals(onReport: TOnReportPerformanceData): Cleanup {
   });
 
   return getFirstScreenPaint((value: number) => {
-    const perfData: IPerformanceData = {
+    const perfData: PerformanceData = {
       ...getBaseData(),
       name: "FSP",
       value,

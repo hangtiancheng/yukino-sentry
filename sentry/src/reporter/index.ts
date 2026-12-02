@@ -1,4 +1,8 @@
-import type { IDataReporter, IReportData, TReportPayload } from "../types";
+import type {
+  DataReporter as DataReporterContract,
+  ReportData,
+  ReportPayloadAll,
+} from "../types";
 import { generateUUID, sentryLogger, sentry } from "../utils";
 import type { Cleanup } from "../utils/decorate-prop.js";
 import { stringify } from "../utils/stringify.js";
@@ -23,15 +27,15 @@ import {
   sendBeacon,
 } from "./transports.js";
 
-export class DataReporter implements IDataReporter {
+export class DataReporter implements DataReporterContract {
   id = generateUUID();
-  private events: IReportData[] = [];
+  private events: ReportData[] = [];
   private timeoutID?: ReturnType<typeof setTimeout>;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private isOnline = true;
   private isFlushing = false;
   private inFlight: Promise<void> | undefined;
-  private pendingReports = new Set<Promise<IReportData | null>>();
+  private pendingReports = new Set<Promise<ReportData | null>>();
   private disposed = false;
   private hasPersistedCache = false;
   private removeNetworkListener: Cleanup;
@@ -160,7 +164,7 @@ export class DataReporter implements IDataReporter {
     this.scheduleNextFlush();
   }
 
-  private takeBatch(): IReportData[] | Promise<IReportData[]> {
+  private takeBatch(): ReportData[] | Promise<ReportData[]> {
     const maxItems = sentry.options.cacheMaxLength;
     const sendData = this.events.slice(0, maxItems);
     this.events = this.events.slice(maxItems);
@@ -168,7 +172,7 @@ export class DataReporter implements IDataReporter {
   }
 
   private sendBatch(
-    finalSendData: readonly IReportData[],
+    finalSendData: readonly ReportData[],
   ): Promise<boolean> | boolean {
     const body = stringify(finalSendData);
     const withinKeepaliveBudget =
@@ -191,10 +195,10 @@ export class DataReporter implements IDataReporter {
     await this.flush();
   }
 
-  async send(payload: TReportPayload, immediate = false): Promise<void> {
+  async send(payload: ReportPayloadAll, immediate = false): Promise<void> {
     const options = sentry.options;
     if (this.disposed || !shouldQueuePayload(payload)) return;
-    let data: IReportData | null;
+    let data: ReportData | null;
     try {
       const reportResult = runBeforeReportHook(this.id, payload);
       if (isPromise(reportResult)) {

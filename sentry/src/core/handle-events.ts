@@ -1,8 +1,8 @@
 import {
   EventType,
   Status,
-  type IBaseDataWithEvent,
-  type TEventHandler,
+  type BaseDataWithEvent,
+  type EventHandler,
 } from "../types";
 import {
   event2breadcrumb,
@@ -26,8 +26,8 @@ function extractRejectionReason(extra: unknown): unknown {
   return extra;
 }
 
-export const handleUnhandledRejection: TEventHandler<IBaseDataWithEvent> = (
-  data: IBaseDataWithEvent,
+export const handleUnhandledRejection: EventHandler<BaseDataWithEvent> = (
+  data: BaseDataWithEvent,
 ) => {
   const reason = extractRejectionReason(data.extra);
   sentryLogger.error("Unhandled rejection captured", reason);
@@ -38,14 +38,14 @@ export const handleUnhandledRejection: TEventHandler<IBaseDataWithEvent> = (
   handleError({ ...data, extra: reason });
 };
 
-export const handleClick: TEventHandler<IBaseDataWithEvent> = ({
+export const handleClick: EventHandler<BaseDataWithEvent> = ({
   extra,
   ...rest
-}: IBaseDataWithEvent) => {
+}: BaseDataWithEvent) => {
   if (!(extra instanceof MouseEvent)) return;
   const clickData = getDeclarativeClickData(extra);
   if (!clickData) return;
-  const data: IBaseDataWithEvent = {
+  const data: BaseDataWithEvent = {
     ...rest,
     type: EventType.Click,
     name: clickData.ev || clickData.msg,

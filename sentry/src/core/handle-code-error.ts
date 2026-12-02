@@ -1,10 +1,10 @@
 import {
   EventType,
   Status,
-  type IBatchErrorData,
-  type ICodeError,
-  type IReportPayload,
-  type TReportPayload,
+  type BatchErrorData,
+  type CodeError,
+  type ReportPayload,
+  type ReportPayloadAll,
 } from "../types";
 import { event2breadcrumb, getBaseData, isIgnoredError } from "../utils";
 import { UNKNOWN } from "../constants";
@@ -13,10 +13,10 @@ import breadcrumb from "./breadcrumb.js";
 import { reportOncePerError } from "./error-dedup.js";
 
 class BatchErrorManager {
-  private cacheError: TReportPayload[] = [];
+  private cacheError: ReportPayloadAll[] = [];
   private timeoutID: ReturnType<typeof setTimeout> | undefined;
 
-  public push(error: TReportPayload): void {
+  public push(error: ReportPayloadAll): void {
     this.cacheError.push(error);
     if (this.timeoutID) clearTimeout(this.timeoutID);
     this.timeoutID = setTimeout(() => this.flush(), 2000);
@@ -34,7 +34,7 @@ class BatchErrorManager {
     if (this.timeoutID) clearTimeout(this.timeoutID);
     this.timeoutID = undefined;
     if (this.cacheError.length === 0) return;
-    const groups = new Map<string, TReportPayload[]>();
+    const groups = new Map<string, ReportPayloadAll[]>();
     for (const err of this.cacheError) {
       const key = `${err.type}-${err.name}-${err.message}`;
       const group = groups.get(key);
@@ -50,7 +50,7 @@ class BatchErrorManager {
     }
   }
 
-  private reportGroup(items: readonly TReportPayload[]): void {
+  private reportGroup(items: readonly ReportPayloadAll[]): void {
     const maxLength = 5;
     if (items.length < maxLength) {
       items.forEach((item) => reporter.send(item));
@@ -58,7 +58,7 @@ class BatchErrorManager {
     }
     const sumItem = items[0];
     if (!sumItem) return;
-    const batchErrorData: IBatchErrorData = {
+    const batchErrorData: BatchErrorData = {
       ...sumItem,
       batchError: true,
       batchErrorLength: items.length,
@@ -81,7 +81,7 @@ export function flushBatchErrors(): void {
 export function handleCodeError(err: ErrorEvent): void {
   const { filename, colno: column, lineno: line, message, error } = err;
   if (isIgnoredError(message)) return;
-  const data: IReportPayload = {
+  const data: ReportPayload = {
     ...getBaseData(),
     type: EventType.Error,
     name: filename,
@@ -89,7 +89,7 @@ export function handleCodeError(err: ErrorEvent): void {
     status: Status.Error,
   };
   const stack = error instanceof Error && error.stack ? error.stack : undefined;
-  const codeError: ICodeError = {
+  const codeError: CodeError = {
     ...data,
     column,
     line,

@@ -1,10 +1,10 @@
 import {
   EventType,
   Status,
-  type IBaseDataWithEvent,
-  type IExtendedErrorEvent,
-  type IResourceError,
-  type TEventHandler,
+  type BaseDataWithEvent,
+  type ExtendedErrorEvent,
+  type ResourceError,
+  type EventHandler,
 } from "../types";
 import {
   event2breadcrumb,
@@ -20,7 +20,7 @@ import { reportOncePerError } from "./error-dedup.js";
 import { handleCodeError } from "./handle-code-error.js";
 import { stringify } from "../utils/stringify.js";
 
-export const handleError: TEventHandler<IBaseDataWithEvent> = ({
+export const handleError: EventHandler<BaseDataWithEvent> = ({
   extra: err,
   ...rest
 }) => {
@@ -41,13 +41,13 @@ export const handleError: TEventHandler<IBaseDataWithEvent> = ({
 };
 
 function reportResourceError(
-  err: IExtendedErrorEvent,
-  rest: Omit<IBaseDataWithEvent, "extra">,
+  err: ExtendedErrorEvent,
+  rest: Omit<BaseDataWithEvent, "extra">,
 ): void {
   const { localName } = err.target;
   const src = err.target.src ?? "";
   const href = err.target.href ?? "";
-  const resourceError: IResourceError = {
+  const resourceError: ResourceError = {
     ...rest,
     type: EventType.Resource,
     status: Status.Error,
@@ -70,7 +70,7 @@ function reportResourceError(
 
 function reportRuntimeError(
   err: Error,
-  rest: Omit<IBaseDataWithEvent, "extra">,
+  rest: Omit<BaseDataWithEvent, "extra">,
 ): void {
   const { name, message, stack } = err;
   if (isIgnoredError(message)) return;
@@ -85,7 +85,7 @@ function reportRuntimeError(
 
 function reportUnknownError(
   err: unknown,
-  rest: Omit<IBaseDataWithEvent, "extra">,
+  rest: Omit<BaseDataWithEvent, "extra">,
 ): void {
   const message =
     typeof err === "object" && err !== null ? stringify(err) : String(err);
@@ -99,8 +99,8 @@ function reportUnknownError(
   });
 }
 
-function reportBaseError(data: IBaseDataWithEvent): void {
-  const payload: IBaseDataWithEvent = { ...data, status: Status.Error };
+function reportBaseError(data: BaseDataWithEvent): void {
+  const payload: BaseDataWithEvent = { ...data, status: Status.Error };
   breadcrumb.push({
     ...payload,
     userAction: event2breadcrumb(EventType.Error),

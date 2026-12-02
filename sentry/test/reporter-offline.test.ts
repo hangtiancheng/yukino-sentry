@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
 import { DataReporter, resetReporter } from "@/reporter/index.js";
-import { EventType, Status, type TReportPayload } from "@/types/index.js";
+import { EventType, Status, type ReportPayloadAll } from "@/types/index.js";
 import { sentry } from "@/utils/index.js";
 
-function createPayload(index: number): TReportPayload {
+function createPayload(index: number): ReportPayloadAll {
   return {
     id: `payload-${index}`,
     traceId: "trace-payload",

@@ -1,4 +1,4 @@
-import { type IPerformanceResourceTiming } from "../../types";
+import { type PerformanceResourceTiming } from "../../types";
 import { noop } from "../../utils";
 import type { Cleanup } from "../../utils/decorate-prop.js";
 import {
@@ -24,7 +24,7 @@ interface ElementListener {
 function createFallbackResourceTiming(
   url: string,
   initiatorType: string,
-): IPerformanceResourceTiming {
+): PerformanceResourceTiming {
   const startTime =
     "performance" in globalThis
       ? Math.round(globalThis.performance.now())
@@ -56,7 +56,7 @@ function isResourceElement(node: Node): node is ResourceElement {
   return node instanceof HTMLElement && observedElementNames.has(node.tagName);
 }
 
-function findLatestResource(url: string): IPerformanceResourceTiming | null {
+function findLatestResource(url: string): PerformanceResourceTiming | null {
   return (
     getResourceList()
       .filter((entry) => entry.name === url)

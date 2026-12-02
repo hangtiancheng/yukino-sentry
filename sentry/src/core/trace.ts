@@ -1,4 +1,4 @@
-import type { ITraceContext } from "../types/index.js";
+import type { TraceContext } from "../types/index.js";
 import { isBrowserRuntime } from "../utils/runtime.js";
 import sentry from "../utils/sentry.js";
 
@@ -29,7 +29,7 @@ export function generateSpanId(): string {
   return randomHex(8);
 }
 
-export function createTraceContext(): ITraceContext {
+export function createTraceContext(): TraceContext {
   return { traceId: generateTraceId(), spanId: generateSpanId() };
 }
 
@@ -39,7 +39,7 @@ export function formatTraceparent(traceId: string, spanId: string): string {
 
 export function parseTraceparent(
   header: string | undefined,
-): ITraceContext | undefined {
+): TraceContext | undefined {
   if (typeof header !== "string") return undefined;
   const match = TRACEPARENT_PATTERN.exec(header.trim().toLowerCase());
   if (!match) return undefined;
@@ -49,20 +49,20 @@ export function parseTraceparent(
 }
 
 let ambientContext = createTraceContext();
-let resolveContext: (() => ITraceContext) | undefined;
+let resolveContext: (() => TraceContext) | undefined;
 
-export function renewTraceContext(): ITraceContext {
+export function renewTraceContext(): TraceContext {
   ambientContext = createTraceContext();
   return ambientContext;
 }
 
 export function setTraceContextResolver(
-  resolver: (() => ITraceContext) | undefined,
+  resolver: (() => TraceContext) | undefined,
 ): void {
   resolveContext = resolver;
 }
 
-export function getTraceContext(): ITraceContext {
+export function getTraceContext(): TraceContext {
   return resolveContext ? resolveContext() : ambientContext;
 }
 

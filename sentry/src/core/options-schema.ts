@@ -1,23 +1,29 @@
 import { z } from "zod";
 
-import { EventType, type BeforeSendHook, type IOptions } from "../types";
+import {
+  EventType,
+  type AfterSendHook,
+  type BeforeBreadcrumbHook,
+  type BeforeSendBatchHook,
+  type BeforeSendHook,
+} from "../types";
 
 const beforeSendHookSchema = z.custom<BeforeSendHook>(
   (value: unknown) => typeof value === "function",
   "Expected a before-send hook function",
 );
 
-const beforeBreadcrumbHookSchema = z.custom<IOptions["beforeBreadcrumb"]>(
+const beforeBreadcrumbHookSchema = z.custom<BeforeBreadcrumbHook>(
   (value: unknown) => typeof value === "function",
   "Expected a breadcrumb hook function",
 );
 
-const beforeSendBatchHookSchema = z.custom<IOptions["beforeSendBatch"]>(
+const beforeSendBatchHookSchema = z.custom<BeforeSendBatchHook>(
   (value: unknown) => typeof value === "function",
   "Expected a before-send-batch hook function",
 );
 
-const afterSendHookSchema = z.custom<IOptions["afterSend"]>(
+const afterSendHookSchema = z.custom<AfterSendHook>(
   (value: unknown) => typeof value === "function",
   "Expected an after-send hook function",
 );
@@ -68,7 +74,7 @@ export const optionsSchema = z.object({
   debug: z.boolean(),
 });
 
-type Options = z.input<typeof optionsSchema>;
+type OptionsInput = z.input<typeof optionsSchema>;
 export type InitOptions = {
-  [K in keyof Options]?: Options[K] | undefined;
-} & Pick<Options, "dsn">;
+  [K in keyof OptionsInput]?: OptionsInput[K] | undefined;
+} & Pick<OptionsInput, "dsn">;

@@ -1,6 +1,6 @@
 import { SDK_VERSION } from "../constants";
 import breadcrumb from "../core/breadcrumb.js";
-import { EventType, type IReportData, type TReportPayload } from "../types";
+import { EventType, type ReportData, type ReportPayloadAll } from "../types";
 import { sentry } from "../utils";
 import { isPromise } from "./promise.js";
 import { getEventSampleRate } from "./send-preflight.js";
@@ -14,12 +14,12 @@ const BREADCRUMB_EVENT_TYPES = new Set<EventType>([
   EventType.OtherFrameworks,
 ]);
 
-function payloadToReportData<T extends TReportPayload>(
+function payloadToReportData<T extends ReportPayloadAll>(
   id: string,
   payload: T,
-): IReportData<T> {
+): ReportData<T> {
   const { type, name, time, timestamp, message, status, traceId } = payload;
-  const data: IReportData<T> = {
+  const data: ReportData<T> = {
     type,
     name,
     time,
@@ -47,8 +47,8 @@ function payloadToReportData<T extends TReportPayload>(
 
 export function runBeforeReportHook(
   id: string,
-  payload: TReportPayload,
-): IReportData | null | Promise<IReportData | null> {
+  payload: ReportPayloadAll,
+): ReportData | null | Promise<ReportData | null> {
   const data = payloadToReportData(id, payload);
   if (!sentry.options.beforeSend) return data;
   const hookResult = sentry.options.beforeSend(data);
@@ -59,14 +59,14 @@ export function runBeforeReportHook(
 }
 
 function normalizeReportHookResult(
-  hookResult: IReportData | false,
-): IReportData | null {
+  hookResult: ReportData | false,
+): ReportData | null {
   return hookResult === false ? null : hookResult;
 }
 
 export function applyBeforePushHook(
-  sendData: readonly IReportData[],
-): IReportData[] | Promise<IReportData[]> {
+  sendData: readonly ReportData[],
+): ReportData[] | Promise<ReportData[]> {
   const hookResult = sentry.options.beforeSendBatch
     ? sentry.options.beforeSendBatch(sendData)
     : sendData;
@@ -77,7 +77,7 @@ export function applyBeforePushHook(
 }
 
 function normalizeBatchHookResult(
-  hookResult: readonly IReportData[] | false,
-): IReportData[] {
+  hookResult: readonly ReportData[] | false,
+): ReportData[] {
   return hookResult === false ? [] : [...hookResult];
 }

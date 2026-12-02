@@ -1,6 +1,6 @@
-import { Status, type IHttpData } from "../types";
+import { Status, type HttpData } from "../types";
 
-function transformHttpData(data: IHttpData): IHttpData {
+function transformHttpData(data: HttpData): HttpData {
   const { statusCode } = data;
   let message: string;
   let status: Status;

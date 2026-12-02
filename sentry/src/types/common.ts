@@ -1,20 +1,20 @@
 import type { BreadcrumbType, EventType, Status } from "./enums.js";
 
-import type { IOptions } from "./options.js";
+import type { Options } from "./options.js";
 
-export interface ISentry {
+export interface Sentry {
   codeErrors: { has(value: string): boolean; add(value: string): void };
-  options: IOptions;
+  options: Options;
   shouldScreenRecord: boolean;
-  deviceInfo: IDeviceInfo;
-  setOptions: (newOptions: Partial<IOptions>) => void;
+  deviceInfo: DeviceInfo;
+  setOptions: (newOptions: Partial<Options>) => void;
 }
 
-export interface IBreadcrumbItem extends IReportPayload {
+export interface BreadcrumbItem extends ReportPayload {
   userAction: BreadcrumbType;
 }
 
-export interface IDeviceInfo {
+export interface DeviceInfo {
   browserName: string;
   browserVersion: string;
   osName: string;
@@ -26,12 +26,12 @@ export interface IDeviceInfo {
   screenResolution: string;
 }
 
-export interface ITraceContext {
+export interface TraceContext {
   traceId: string;
   spanId: string;
 }
 
-export interface IReportPayload {
+export interface ReportPayload {
   /** Present on page-view and dwell records. Absent on historical records. */
   pageViewKind?: "visit" | "dwell" | undefined;
   id: string;
@@ -46,7 +46,7 @@ export interface IReportPayload {
   status: Status;
 }
 
-export interface IHttpData extends IReportPayload {
+export interface HttpData extends ReportPayload {
   method: string;
   api: string;
   spanId: string;
@@ -57,17 +57,17 @@ export interface IHttpData extends IReportPayload {
   serverTiming?: readonly string[];
 }
 
-export interface IResourceError extends IReportPayload {
+export interface ResourceError extends ReportPayload {
   src: string;
   href: string;
 }
 
-interface IPerformanceMetricData extends IReportPayload {
+interface PerformanceMetricData extends ReportPayload {
   value: number;
   rating?: "good" | "needs-improvement" | "poor";
 }
 
-export interface IPerformanceResourceTiming {
+export interface PerformanceResourceTiming {
   readonly name: string;
   readonly initiatorType: string;
   readonly startTime: number;
@@ -79,48 +79,48 @@ export interface IPerformanceResourceTiming {
   readonly fromCache: boolean;
 }
 
-interface IPerformanceResourceListData extends IReportPayload {
-  resourceList: readonly IPerformanceResourceTiming[];
+interface PerformanceResourceListData extends ReportPayload {
+  resourceList: readonly PerformanceResourceTiming[];
 }
-export interface IPerformanceEntry {
+export interface PerformanceEntry {
   readonly name: string;
   readonly entryType: string;
   readonly startTime: number;
   readonly duration: number;
 }
 
-interface IPerformanceLongTaskData extends IReportPayload {
-  longTasks: IPerformanceEntry[];
+interface PerformanceLongTaskData extends ReportPayload {
+  longTasks: PerformanceEntry[];
 }
 
-interface IPerformanceMemoryData extends IReportPayload {
+interface PerformanceMemoryData extends ReportPayload {
   memory: unknown;
 }
 
-interface IPerformanceExtraData extends IReportPayload {
+interface PerformanceExtraData extends ReportPayload {
   extra: unknown;
   value?: number;
 }
 
-export type IPerformanceData =
-  | IPerformanceMetricData
-  | IPerformanceResourceListData
-  | IPerformanceLongTaskData
-  | IPerformanceMemoryData
-  | IPerformanceExtraData;
+export type PerformanceData =
+  | PerformanceMetricData
+  | PerformanceResourceListData
+  | PerformanceLongTaskData
+  | PerformanceMemoryData
+  | PerformanceExtraData;
 
-export interface ICodeError extends IReportPayload {
+export interface CodeError extends ReportPayload {
   line: number;
   column: number;
   extra?: string;
 }
 
-export interface IScreenRecordData extends IReportPayload {
+export interface ScreenRecordData extends ReportPayload {
   event: string;
   eventCount?: number;
 }
 
-export interface IExposureData extends IReportPayload {
+export interface ExposureData extends ReportPayload {
   extra: {
     readonly threshold: number;
     readonly observeTime: number;
@@ -131,39 +131,39 @@ export interface IExposureData extends IReportPayload {
   };
 }
 
-export interface IRouteData extends IReportPayload {
+export interface RouteData extends ReportPayload {
   from: string;
   to: string;
 }
 
-export type IBaseDataWithEvent = IReportPayload & {
+export type BaseDataWithEvent = ReportPayload & {
   extra: unknown;
 };
 
-export type TReportPayload =
-  | IBaseDataWithEvent
-  | IHttpData
-  | IResourceError
-  | IPerformanceData
-  | ICodeError
-  | IExposureData
-  | IScreenRecordData
-  | IRouteData
-  | IBatchErrorData;
+export type ReportPayloadAll =
+  | BaseDataWithEvent
+  | HttpData
+  | ResourceError
+  | PerformanceData
+  | CodeError
+  | ExposureData
+  | ScreenRecordData
+  | RouteData
+  | BatchErrorData;
 
-export interface IBatchErrorData extends IReportPayload {
+export interface BatchErrorData extends ReportPayload {
   batchError: true;
   batchErrorLength: number;
   batchErrorLastHappenTime: number;
 }
 
-export type TOnReportWhiteScreenData = (data: IBaseDataWithEvent) => void;
+export type OnReportWhiteScreenData = (data: BaseDataWithEvent) => void;
 
-export type TOnReportPerformanceData = (data: IPerformanceData) => void;
+export type OnReportPerformanceData = (data: PerformanceData) => void;
 
-export interface IReportData<
-  T extends TReportPayload = TReportPayload,
-> extends IReportPayload {
+export interface ReportData<
+  T extends ReportPayloadAll = ReportPayloadAll,
+> extends ReportPayload {
   /** Effective event admission probability; absent on historical records. */
   sampleRate?: number | undefined;
   url: string;
@@ -172,18 +172,18 @@ export interface IReportData<
   visitorId: string;
   projectId: string;
   sdkVersion: string;
-  breadcrumbs?: IBreadcrumbItem[] | undefined;
-  deviceInfo: IDeviceInfo;
+  breadcrumbs?: BreadcrumbItem[] | undefined;
+  deviceInfo: DeviceInfo;
   payload: T;
 }
 
-export interface IDataReporter {
-  send(payload: TReportPayload, immediate?: boolean): Promise<void>;
+export interface DataReporter {
+  send(payload: ReportPayloadAll, immediate?: boolean): Promise<void>;
   flush(): Promise<void>;
   flushOfflineCache(): Promise<void>;
 }
 
-export interface IExtendedErrorEvent extends Event {
+export interface ExtendedErrorEvent extends Event {
   target: EventTarget & {
     src?: string;
     href?: string;

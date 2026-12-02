@@ -6,8 +6,8 @@ import {
 import {
   EventType,
   Status,
-  type IBaseDataWithEvent,
-  type TOnReportWhiteScreenData,
+  type BaseDataWithEvent,
+  type OnReportWhiteScreenData,
 } from "../types";
 
 import { sentry, getCssSelectors, getBaseData, sentryLogger } from "../utils";
@@ -29,9 +29,7 @@ export function stopWhiteScreenCheck(): void {
   cancelPendingStart = null;
 }
 
-export function startWhiteScreenCheck(
-  onReport: TOnReportWhiteScreenData,
-): void {
+export function startWhiteScreenCheck(onReport: OnReportWhiteScreenData): void {
   const { hasSkeleton, rootCssSelectors } = sentry.options;
   let sampleCount = 0;
   const initialSelectors = new Set<string>();
@@ -94,7 +92,7 @@ export function startWhiteScreenCheck(
   };
 
   const report = () => {
-    const whiteScreenData: IBaseDataWithEvent = {
+    const whiteScreenData: BaseDataWithEvent = {
       ...getBaseData(),
       type: EventType.WhiteScreen,
       status: Status.Error,

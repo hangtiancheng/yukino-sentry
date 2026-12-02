@@ -1,9 +1,9 @@
-import { EventType, Status, type IReportPayload } from "../types";
+import { EventType, Status, type ReportPayload } from "../types";
 import { getTraceContext } from "../core/trace.js";
 import { getDeviceId, getSessionId } from "./session.js";
 import { generateUUID } from "./uuid.js";
 
-function getBaseData(): IReportPayload {
+function getBaseData(): ReportPayload {
   return {
     id: generateUUID(),
     deviceId: getDeviceId(),

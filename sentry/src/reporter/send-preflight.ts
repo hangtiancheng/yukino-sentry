@@ -1,4 +1,4 @@
-import type { EventType, TReportPayload } from "../types";
+import type { EventType, ReportPayloadAll } from "../types";
 import { sentryLogger, sentry } from "../utils";
 
 export function getEventSampleRate(type: EventType): number {
@@ -7,7 +7,7 @@ export function getEventSampleRate(type: EventType): number {
   );
 }
 
-export function shouldQueuePayload(payload: TReportPayload): boolean {
+export function shouldQueuePayload(payload: ReportPayloadAll): boolean {
   const options = sentry.options;
   if (options.disabled) return false;
   if (options.dsn === "") {

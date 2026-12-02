@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import transformHttpData from "@/utils/transform-http-data.js";
-import { EventType, Status, type IHttpData } from "@/types/index.js";
+import { EventType, Status, type HttpData } from "@/types/index.js";
 
-function createHttpData(statusCode: number): IHttpData {
+function createHttpData(statusCode: number): HttpData {
   return {
     id: "http-event",
     traceId: "trace-http",

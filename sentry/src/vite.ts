@@ -9,7 +9,7 @@ import {
 } from "./node/dev-endpoint.js";
 import { enrichReportData, type ViteDevServerLike } from "./source-map/vite.js";
 
-export interface ISentryPluginOptions {
+export interface SentryPluginOptions {
   dsn?: string;
 }
 
@@ -17,7 +17,7 @@ interface SentryViteServer extends ViteDevServerLike {
   middlewares: { use(handler: MockMiddleware): unknown };
 }
 
-function buildPlugin({ dsn }: ISentryPluginOptions) {
+function buildPlugin({ dsn }: SentryPluginOptions) {
   const url = dsn ?? DEFAULT_MOCK_DSN;
   let logStream: LogStreamHandle | null = null;
   return {
@@ -40,7 +40,7 @@ function buildPlugin({ dsn }: ISentryPluginOptions) {
   };
 }
 
-export function sentryPlugin(options: ISentryPluginOptions = {}): Plugin {
+export function sentryPlugin(options: SentryPluginOptions = {}): Plugin {
   return buildPlugin(options);
 }
 

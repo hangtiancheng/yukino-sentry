@@ -5,7 +5,7 @@ import {
   recorder,
   unzipScreenRecord,
 } from "@/plugins/screen-record/recorder.js";
-import type { IDataReporter } from "@/types/index.js";
+import type { DataReporter } from "@/types/index.js";
 import { sentry } from "@/utils/index.js";
 
 describe("screen recording privacy with real rrweb", () => {
@@ -21,7 +21,7 @@ describe("screen recording privacy with real rrweb", () => {
 
   async function capture(options: Parameters<typeof recorder>[1] = {}) {
     const send = vi
-      .fn<Parameters<IDataReporter["send"]>, Promise<void>>()
+      .fn<Parameters<DataReporter["send"]>, Promise<void>>()
       .mockResolvedValue(undefined);
     stop = await recorder(
       {

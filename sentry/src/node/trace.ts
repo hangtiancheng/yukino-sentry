@@ -7,12 +7,12 @@ import {
   parseTraceparent,
   setTraceContextResolver,
 } from "../core/trace.js";
-import type { ITraceContext } from "../types/index.js";
+import type { TraceContext } from "../types/index.js";
 import type { Cleanup } from "../utils/decorate-prop.js";
 
 export type TraceparentSource = string | string[] | null | undefined;
 
-const traceStorage = new AsyncLocalStorage<ITraceContext>();
+const traceStorage = new AsyncLocalStorage<TraceContext>();
 
 function normalizeTraceparent(source: TraceparentSource): string | undefined {
   if (Array.isArray(source)) return source[0];
@@ -21,16 +21,16 @@ function normalizeTraceparent(source: TraceparentSource): string | undefined {
 
 export function continueTrace<T>(
   traceparent: TraceparentSource,
-  callback: (context: ITraceContext) => T,
+  callback: (context: TraceContext) => T,
 ): T {
   const inherited = parseTraceparent(normalizeTraceparent(traceparent));
-  const context: ITraceContext = inherited
+  const context: TraceContext = inherited
     ? { traceId: inherited.traceId, spanId: generateSpanId() }
     : createTraceContext();
   return traceStorage.run(context, () => callback(context));
 }
 
-export function getActiveTraceContext(): ITraceContext | undefined {
+export function getActiveTraceContext(): TraceContext | undefined {
   return traceStorage.getStore();
 }
 

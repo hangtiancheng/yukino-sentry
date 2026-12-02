@@ -1,4 +1,4 @@
-import type { IDeviceInfo, IOptions, ISentry } from "../types";
+import type { DeviceInfo, Options, Sentry as SentryState } from "../types";
 
 import { DEFAULT_OPTIONS, UNKNOWN } from "../constants";
 import { BoundedSet } from "./data-structures.js";
@@ -6,7 +6,7 @@ import { BoundedSet } from "./data-structures.js";
 import { UAParser } from "ua-parser-js";
 
 declare global {
-  var __sentry__: ISentry | undefined;
+  var __sentry__: SentryState | undefined;
 }
 
 function getLanguage(): string {
@@ -22,7 +22,7 @@ function getScreenResolution(): string {
   return `${globalThis.screen.width}x${globalThis.screen.height}`;
 }
 
-function collectDeviceInfo(): IDeviceInfo {
+function collectDeviceInfo(): DeviceInfo {
   const res = new UAParser().getResult();
   return {
     browserName: res.browser.name ?? UNKNOWN,
@@ -37,21 +37,21 @@ function collectDeviceInfo(): IDeviceInfo {
   };
 }
 
-class Sentry implements ISentry {
+class Sentry implements SentryState {
   codeErrors = new BoundedSet<string>(1000);
 
-  options: IOptions = { ...DEFAULT_OPTIONS };
+  options: Options = { ...DEFAULT_OPTIONS };
 
   shouldScreenRecord = false;
 
-  #deviceInfo: IDeviceInfo | null = null;
+  #deviceInfo: DeviceInfo | null = null;
 
-  get deviceInfo(): IDeviceInfo {
+  get deviceInfo(): DeviceInfo {
     this.#deviceInfo ??= collectDeviceInfo();
     return this.#deviceInfo;
   }
 
-  setOptions(newOptions: Partial<IOptions>) {
+  setOptions(newOptions: Partial<Options>) {
     this.options = {
       ...this.options,
       ...newOptions,

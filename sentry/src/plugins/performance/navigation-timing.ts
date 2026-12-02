@@ -1,4 +1,4 @@
-import { EventType, Status, type IPerformanceData } from "../../types";
+import { EventType, Status, type PerformanceData } from "../../types";
 import { getBaseData } from "../../utils";
 
 interface NavigationTimingValues {
@@ -76,7 +76,7 @@ function getNavigationValues(
   };
 }
 
-export function getNavigationTimingData(): IPerformanceData | null {
+export function getNavigationTimingData(): PerformanceData | null {
   if (
     !("performance" in globalThis) ||
     typeof globalThis.performance.getEntriesByType !== "function"

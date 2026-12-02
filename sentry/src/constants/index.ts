@@ -1,4 +1,4 @@
-import { EventType, type IOptions } from "../types";
+import { EventType, type Options } from "../types";
 
 import packageJson from "../../package.json" with { type: "json" };
 
@@ -16,7 +16,7 @@ export const UNKNOWN = "unknown";
 
 export const TRACEPARENT_HEADER = "traceparent";
 
-export const DEFAULT_OPTIONS: IOptions = {
+export const DEFAULT_OPTIONS: Options = {
   dsn: "",
   projectId: UNKNOWN,
   userId: UNKNOWN,

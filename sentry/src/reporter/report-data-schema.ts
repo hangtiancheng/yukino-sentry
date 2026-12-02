@@ -3,8 +3,8 @@ import { z } from "zod";
 import {
   EventType,
   Status,
-  type IBreadcrumbItem,
-  type TReportPayload,
+  type BreadcrumbItem,
+  type ReportPayloadAll,
 } from "../types";
 
 const deviceInfoSchema = z.object({
@@ -38,14 +38,14 @@ const reportDataSchema = z.object({
   sdkVersion: z.string(),
   breadcrumbs: z
     .array(
-      z.custom<IBreadcrumbItem>(
+      z.custom<BreadcrumbItem>(
         (value: unknown) => typeof value === "object" && value !== null,
         "Expected a breadcrumb item object",
       ),
     )
     .optional(),
   deviceInfo: deviceInfoSchema,
-  payload: z.custom<TReportPayload>(
+  payload: z.custom<ReportPayloadAll>(
     (value: unknown) => typeof value === "object" && value !== null,
     "Expected a report payload object",
   ),

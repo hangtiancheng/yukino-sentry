@@ -15,12 +15,12 @@ export type SentryDevMiddleware = (
   next: DevServer.NextFunction,
 ) => void;
 
-export interface ISentryWebpackPluginOptions {
+export interface SentryWebpackPluginOptions {
   dsn?: string;
 }
 
 export function sentryMiddleware(
-  options: ISentryWebpackPluginOptions = {},
+  options: SentryWebpackPluginOptions = {},
 ): SentryDevMiddleware {
   const { fileStream, logFile } = createLogStream();
   console.log(
@@ -32,7 +32,7 @@ export function sentryMiddleware(
 export class SentryWebpackPlugin implements WebpackPluginInstance {
   private readonly dsn: string | undefined;
 
-  constructor(options: ISentryWebpackPluginOptions = {}) {
+  constructor(options: SentryWebpackPluginOptions = {}) {
     this.dsn = options.dsn;
   }
 
@@ -80,7 +80,7 @@ export class SentryWebpackPlugin implements WebpackPluginInstance {
 }
 
 export function sentryPlugin(
-  options: ISentryWebpackPluginOptions = {},
+  options: SentryWebpackPluginOptions = {},
 ): SentryWebpackPlugin {
   return new SentryWebpackPlugin(options);
 }

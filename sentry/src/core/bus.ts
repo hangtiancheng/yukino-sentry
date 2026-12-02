@@ -1,10 +1,10 @@
-import { EventType, type IPub, type ISub, type TEventHandler } from "../types";
+import { EventType, type Pub, type Sub, type EventHandler } from "../types";
 import { sentryLogger } from "../utils";
 import type { Cleanup } from "../utils/decorate-prop.js";
 
-const event2handlers = new Map<EventType, Set<TEventHandler>>();
+const event2handlers = new Map<EventType, Set<EventHandler>>();
 
-export const pub: IPub = (type, data) => {
+export const pub: Pub = (type, data) => {
   const handlers = event2handlers.get(type);
   if (!handlers) {
     return;
@@ -18,7 +18,7 @@ export const pub: IPub = (type, data) => {
   }
 };
 
-export const sub: ISub = (type, handler) => {
+export const sub: Sub = (type, handler) => {
   const handlers = event2handlers.get(type);
   if (!handlers) {
     event2handlers.set(type, new Set([handler]));

@@ -1,9 +1,4 @@
-import {
-  EventType,
-  Status,
-  type IHttpData,
-  type TEventHandler,
-} from "../types";
+import { EventType, Status, type HttpData, type EventHandler } from "../types";
 import {
   event2breadcrumb,
   getBaseData,
@@ -14,7 +9,7 @@ import {
 import reporter from "../reporter";
 import breadcrumb from "./breadcrumb.js";
 
-export const handleHttp: TEventHandler<IHttpData> = (data: IHttpData) => {
+export const handleHttp: EventHandler<HttpData> = (data: HttpData) => {
   const transformedData = transformHttpData(data);
   const { id, name, time, timestamp, message, status, type, traceId } =
     transformedData;

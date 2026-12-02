@@ -494,7 +494,7 @@ describe("node reporting", () => {
     const ready = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const hook = vi.fn(async (data: nodeSdk.IReportData) => {
+    const hook = vi.fn(async (data: nodeSdk.ReportData) => {
       await ready;
       return data;
     });
@@ -555,7 +555,7 @@ describe("node reporting", () => {
   });
 
   it("does not capture the SDK's recovery probes", async () => {
-    const beforeSend = vi.fn((data: nodeSdk.IReportData) => data);
+    const beforeSend = vi.fn((data: nodeSdk.ReportData) => data);
     nodeSdk.init({ dsn: DSN, enableHttpPerformance: true, beforeSend });
     await fetch(DSN, { method: "HEAD" });
     await nodeSdk.flush();

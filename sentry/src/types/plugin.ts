@@ -1,6 +1,6 @@
-import type { IReportPayload } from "./common.js";
+import type { ReportPayload } from "./common.js";
 
-export type WithSentry<T, S extends IReportPayload = IReportPayload> = T & {
+export type WithSentry<T, S extends ReportPayload = ReportPayload> = T & {
   __sentry__: S;
 };
 

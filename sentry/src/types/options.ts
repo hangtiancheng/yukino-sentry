@@ -1,22 +1,22 @@
-import type { IBreadcrumbItem, IReportData } from "./common.js";
+import type { BreadcrumbItem, ReportData } from "./common.js";
 
 import type { EventType } from "./enums.js";
 
 export type BeforeSendHook = (
-  data: IReportData,
-) => Promise<IReportData | false> | IReportData | false;
+  data: ReportData,
+) => Promise<ReportData | false> | ReportData | false;
 
 export type BeforeSendBatchHook = (
-  data: readonly IReportData[],
-) => Promise<readonly IReportData[] | false> | readonly IReportData[] | false;
+  data: readonly ReportData[],
+) => Promise<readonly ReportData[] | false> | readonly ReportData[] | false;
 
 export type AfterSendHook = (
-  data: readonly IReportData[],
+  data: readonly ReportData[],
 ) => Promise<void> | void;
 
-export type BeforeBreadcrumbHook = (data: IBreadcrumbItem) => IBreadcrumbItem;
+export type BeforeBreadcrumbHook = (data: BreadcrumbItem) => BreadcrumbItem;
 
-export interface IOptions {
+export interface Options {
   dsn: string;
   projectId: string;
   disabled: boolean;
