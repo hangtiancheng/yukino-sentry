@@ -1,25 +1,22 @@
 ---
 name: yukino-sentry
 description: >-
-  Integration guide for @yukino.js/sentry, a browser monitoring and analytics SDK
-  with a Node.js server SDK entry.
-  Use this skill whenever the user mentions @yukino.js/sentry, yukino-sentry, frontend monitoring,
-  frontend error tracking, browser performance monitoring, declarative click tracking,
-  exposure tracking, white-screen detection, screen recording, Web Vitals, PV/dwell-time,
-  offline report caching, or any task involving integrating browser observability into
-  a React, Vue, or vanilla TypeScript/JavaScript project. Also trigger when the user asks
-  about yukino-sentry-* attributes, ReactErrorBoundary from this SDK, vuePlugin, the Vite
-  dev-server mock plugin (sentryPlugin), the webpack dev-server mock plugin
-  (SentryWebpackPlugin / sentryMiddleware), the backend ingest server, or dev-time source
-  map resolution of reported errors. Also trigger for the Node.js server SDK
-  (@yukino.js/sentry/node): Node.js error tracking, uncaughtException / unhandledRejection
-  capture, or server-side reporting. Even if the user simply says "add monitoring" or
-  "add tracking" in a frontend context, consult this skill first.
+  Browser monitoring, analytics, and Node.js reporting with @yukino.js/sentry.
+  Use for @yukino.js/sentry, yukino-sentry, frontend monitoring, frontend error tracking,
+  browser performance monitoring, declarative click tracking, exposure tracking,
+  white-screen detection, screen recording, Web Vitals, PV/dwell-time, offline
+  report caching, and browser observability in React, Vue, or vanilla TypeScript
+  or JavaScript. Use when a frontend request says "add monitoring" or "add tracking".
+  Covers yukino-sentry-* attributes, ReactErrorBoundary, vuePlugin, the Vite
+  dev-server mock (sentryPlugin), the webpack dev-server mock (SentryWebpackPlugin
+  and sentryMiddleware), the backend ingest server, and dev-time source map
+  resolution. Also use for @yukino.js/sentry/node, Node.js error tracking,
+  uncaughtException and unhandledRejection capture, and server-side reporting.
 ---
 
 # @yukino.js/sentry — Integration and Usage Guide
 
-Guide for `@yukino.js/sentry` (npm package `@yukino.js/sentry`, version `0.0.1`). All facts come from the SDK source at `sentry/src/`, the backend at `server/`, and the demo app at `client/`.
+Guide for `@yukino.js/sentry` version `0.0.3`. Check `sentry/package.json` for the SDK version and `sentry/src/`, `server/`, and `client/` for the SDK, ingest server, and demo app.
 
 ## Package Exports
 
@@ -35,7 +32,7 @@ Seven entry points, each published as ESM, CJS, and TypeScript declarations (`se
 | `@yukino.js/sentry/vite`    | Vite dev-server mock plugin with source map resolution (`sentryPlugin`)                                            |
 | `@yukino.js/sentry/webpack` | Webpack dev-server mock plugin (`sentryPlugin` / `SentryWebpackPlugin` / `sentryMiddleware`)                       |
 
-The core entry re-exports everything from `sentry/src/types` (`export * from "./types"` in `sentry/src/index.ts`), so `EventType`, `Status`, `BreadcrumbType`, the abstract `SentryPlugin` class, the hook types (`BeforeSendHook`, `BeforeSendBatchHook`, `AfterSendHook`, `BeforeBreadcrumbHook`), and all `I*`/`T*` types import directly from `@yukino.js/sentry`. `sentry/src/index.ts` itself exports: `init`, `destroy`, `isInitialized`, `enablePlugin`, `setUserId`, `setVisitorId`, `getIdentity`, `beforeSend`, `beforeSendBatch`, `afterSend`, `flush`, `flushOfflineCache`, `traceError`, `tracePerformance`, `traceCustomEvent`, `tracePageView`, `reportFrameworkError`, and the `InitOptions` type.
+Both `@yukino.js/sentry` and `@yukino.js/sentry/node` re-export `sentry/src/types`. This includes `EventType`, `Status`, `BreadcrumbType`, the abstract `SentryPlugin` class, the hook types (`BeforeSendHook`, `BeforeSendBatchHook`, `AfterSendHook`, `BeforeBreadcrumbHook`), and shared types such as `Options`, `ReportData`, `ReportPayload`, `ReportPayloadAll`, `BreadcrumbItem`, and `TraceContext`. Use `ReportPayload` for the common payload fields and `ReportPayloadAll` for the union of event payload types. The browser entry also exports `init`, `destroy`, `isInitialized`, `enablePlugin`, `setUserId`, `setVisitorId`, `getIdentity`, `beforeSend`, `beforeSendBatch`, `afterSend`, `flush`, `flushOfflineCache`, `traceError`, `tracePerformance`, `traceCustomEvent`, `tracePageView`, `reportFrameworkError`, `getTraceContext`, and the `InitOptions` type.
 
 ## Installation
 
@@ -140,7 +137,7 @@ Classification dispatches on `extra`: `ErrorEvent` → `handleCodeError` (report
 
 All error paths deduplicate by default with a string key in a `BoundedSet<string>` (LRU-style, capacity 1000) on the `sentry` singleton (`sentry/src/core/error-dedup.ts`): code errors `Error-<message>-<filename>-<line>-<column>`; resource errors `Resource-<localName>-<src|href>`; runtime/unknown `Error-<name>-<message>`. Code errors whose filename is empty or `"unknown"` bypass dedup and are always reported. `repeatCodeError: true` disables dedup entirely.
 
-Only **code errors** also pass through the `BatchErrorManager` (`sentry/src/core/handle-code-error.ts`): it debounces 2 s after the last error, groups by `type-name-message`; groups of fewer than 5 errors report individually; groups of 5 or more collapse into one `IBatchErrorData` report (first item plus `batchError: true`, `batchErrorLength`, `batchErrorLastHappenTime`). Resource, runtime, and framework errors report immediately.
+Only **code errors** also pass through the `BatchErrorManager` (`sentry/src/core/handle-code-error.ts`). It debounces for 2 seconds after the last error and groups errors by `type-name-message`. Groups of fewer than 5 errors report individually. Groups of 5 or more collapse into one `BatchErrorData` report (first item plus `batchError: true`, `batchErrorLength`, `batchErrorLastHappenTime`). Resource, runtime, and framework errors report immediately.
 
 `ignoreErrors` accepts strings (substring match) and RegExp (`pattern.test(message)`) — checked on code, runtime, and unknown errors, not on resource errors (`sentry/src/utils/is-ignored-error.ts`).
 
@@ -229,16 +226,16 @@ All three are attached to every report envelope. With `enableFingerprint: true`,
 
 Hooks can be passed in `init` options or registered programmatically via `beforeSend(hook)`, `beforeSendBatch(hook)`, `afterSend(hook)` — both write the same option fields, so the later call wins.
 
-- `beforeSend` (`BeforeSendHook`): receives one `IReportData`; return it (possibly modified) or `false` to drop. May return a Promise.
-- `beforeSendBatch` (`BeforeSendBatchHook`): receives `readonly IReportData[]` before transport; return the array or `false` (e.g. `eventList.filter((item) => item.status !== "OK")`). May return a Promise. An empty result or `false` schedules another flush instead of sending.
-- `afterSend` (`AfterSendHook`): receives the batch after successful transport; the return value is ignored and not awaited.
-- `beforeBreadcrumb` (`BeforeBreadcrumbHook`): receives `IBreadcrumbItem` before it enters the bounded buffer and must return the item synchronously. Breadcrumb `userAction` comes from `event2breadcrumb` (`sentry/src/utils/event2breadcrumb.ts`): `Error`/`Vue`/`React`/`UnhandledRejection` → `BreadcrumbType.CodeError`; `Xhr`/`Fetch` → `Http`; `Click` → `Click`; `HashChange`/`History` → `Route`; `Resource` → `Resource`; everything else → `Custom`.
+- `beforeSend` (`BeforeSendHook`) receives one `ReportData`. Return the report, optionally modified, or return `false` to drop it. The hook may return a promise.
+- `beforeSendBatch` (`BeforeSendBatchHook`) receives `readonly ReportData[]` before transport. Return a batch, optionally filtered, or `false`. The hook may return a promise. An empty result or `false` skips transport and schedules the next flush.
+- `afterSend` (`AfterSendHook`) receives `readonly ReportData[]` after successful transport. The SDK ignores its return value and continues immediately.
+- `beforeBreadcrumb` (`BeforeBreadcrumbHook`) receives a `BreadcrumbItem` before it enters the bounded buffer and must return the item synchronously. `event2breadcrumb` (`sentry/src/utils/event2breadcrumb.ts`) sets `userAction` to `BreadcrumbType.CodeError` for `Error`, `Vue`, `React`, and `UnhandledRejection` events, `Http` for `Xhr` and `Fetch`, `Click` for clicks, `Route` for `HashChange` and `History`, `Resource` for resource errors, and `Custom` for all other events.
 
 ## Reporter
 
 `DataReporter` is the single data outlet (`sentry/src/reporter/index.ts`); the module-level export is a `Proxy` that defers singleton construction to first property access.
 
-`send(payload, immediate = false)` flow: (1) `shouldQueuePayload` preflight (`sentry/src/reporter/send-preflight.ts`) rejects an empty `dsn`, rejects when `Math.random() > tracesSampleRate`, and sets `sentry.shouldScreenRecord = true` for types in `screenRecordEventTypes`; (2) the `IReportData` envelope is built and `beforeSend` applied (awaiting Promise results) — `false` drops the event; (3) the event is pushed onto the internal queue — if offline, the queue is capped to `maxQueueLength`, persisted to localStorage, and the call returns; (4) the queue flushes immediately when `immediate` or `events.length >= cacheMaxLength`, otherwise a flush is scheduled after `cacheWaitingTime`.
+`send(payload, immediate = false)` accepts a `ReportPayloadAll`. Preflight checks the `dsn` and sampling rate, and marks events in `screenRecordEventTypes` for screen recording (`sentry/src/reporter/send-preflight.ts`). The reporter wraps the payload in `ReportData` and awaits `beforeSend` if the hook returns a promise. A result of `false` drops the event. The reporter then queues the event. While offline it caps the queue at `maxQueueLength` and persists it to localStorage. While online it flushes immediately when `immediate` is true or the queue reaches `cacheMaxLength`, and otherwise schedules a flush after `cacheWaitingTime`.
 
 Flush behavior (`sentry/src/reporter/flush-scheduler.ts`, `transports.ts`):
 
@@ -251,7 +248,7 @@ Offline cache (`sentry/src/reporter/offline-cache.ts`): events persist under `of
 
 ## Report Data Schema
 
-Each reported event is an `IReportData` (`sentry/src/types/common.ts`, envelope built in `sentry/src/reporter/report-data.ts`):
+Each event uses the `ReportData` type from `sentry/src/types/common.ts`. The reporter builds the envelope in `sentry/src/reporter/report-data.ts`.
 
 | Field         | Type                | Description                                                                                |
 | ------------- | ------------------- | ------------------------------------------------------------------------------------------ |
@@ -268,9 +265,9 @@ Each reported event is an `IReportData` (`sentry/src/types/common.ts`, envelope 
 | `visitorId`   | `string`            | Backend-bound visitor id (`"unknown"` until `setVisitorId`).                               |
 | `projectId`   | `string`            | Project identifier.                                                                        |
 | `sdkVersion`  | `string`            | SDK version read from `sentry/package.json`.                                               |
-| `breadcrumbs` | `IBreadcrumbItem[]` | Present **only** on error-class types (below).                                             |
-| `deviceInfo`  | `IDeviceInfo`       | Browser/OS/device/language/screen data, collected lazily on first report (`ua-parser-js`). |
-| `payload`     | `TReportPayload`    | Original event payload — carries its own `id`, `deviceId`, and `sessionId`.                |
+| `breadcrumbs` | `BreadcrumbItem[]`  | Present **only** on error-class types (below).                                             |
+| `deviceInfo`  | `DeviceInfo`        | Browser/OS/device/language/screen data, collected lazily on first report (`ua-parser-js`). |
+| `payload`     | `ReportPayloadAll`  | Original event payload with its own `id`, `deviceId`, and `sessionId`.                      |
 
 Breadcrumbs attach only to `Error`, `UnhandledRejection`, `Resource`, `Vue`, `React`, and `OtherFrameworks` events (`BREADCRUMB_EVENT_TYPES`); other types skip them to keep batches small.
 
@@ -418,13 +415,13 @@ await flush();
 
 - `init` installs: `process.on("uncaughtException")` when `enableError`, `process.on("unhandledRejection")` when `enableUnhandledRejection`, and global `fetch` decoration when `enableFetch` (reuses `pubFetch` from `sentry/src/core/decorate-http.ts`, so status >= 400 or network-failed requests report as `fetch` events and all requests become breadcrumbs; `enableHttpPerformance` also reports successful requests). Browser-only switches (`enableClick`, `enableWhiteScreen`, screen record, etc.) are ignored.
 - `NodeInitOptions` = `InitOptions` plus `exitOnUncaughtException?: boolean` (default `true`) and `unhandledRejectionMode?: "strict" | "warn" | "none"` (default `"strict"`). Uncaught exception flow: report, flush with a 2s cap (`CRASH_FLUSH_TIMEOUT_MS`, ref'd timers so a bare process survives until delivery), `console.error`, `process.exit(1)`; `exitOnUncaughtException: false` skips the exit. Strict rejection flow: report, flush with the same 2s cap, then exit with code 1 regardless of `enableError` or `exitOnUncaughtException` (no second capture); `"warn"` logs `console.warn` and continues; `"none"` only reports.
-- Exports: `init`, `destroy`, `isInitialized`, `enablePlugin`, `setUserId`, `setVisitorId`, `getIdentity`, `beforeSend`, `beforeSendBatch`, `afterSend`, `flush`, `flushOfflineCache`, `traceError`, `tracePerformance`, `traceCustomEvent`, `reportFrameworkError`, `export * from "../types"`, plus the `NodeInitOptions`, `UnhandledRejectionMode`, and `InitOptions` types. No `tracePageView`.
+- The Node entry exports `init`, `destroy`, `isInitialized`, `enablePlugin`, `setUserId`, `setVisitorId`, `getIdentity`, `beforeSend`, `beforeSendBatch`, `afterSend`, `flush`, `flushOfflineCache`, `traceError`, `tracePerformance`, `traceCustomEvent`, `reportFrameworkError`, `continueTrace`, `getActiveTraceContext`, and `getTraceparent`. It also exports the shared types plus `NodeInitOptions`, `UnhandledRejectionMode`, `InitOptions`, and `TraceparentSource`.
 - Lifecycle: `sentry/src/core/sdk-lifecycle.ts` exports a `createSdkLifecycle({ setup, onInitialized })` factory; the browser binding lives in `core/browser-lifecycle.ts` and uses `core/setup.ts` plus `core/browser-identity.ts`; the node entry binds `node/setup.ts` without loading browser setup or fingerprint identity. Capture options are validated and snapshotted per lifecycle; repeated init preserves them and destroy cancels pending fatal handling.
 - Node adaptations in shared modules: `isBrowserRuntime()` (`sentry/src/utils/runtime.ts`, `typeof window !== "undefined"`) gates `sentry/src/utils/session.ts` (stable in-memory device/session ids per process) and `sentry/src/reporter/offline-cache.ts` (no-op outside browsers); `sentry/src/reporter/network-listener.ts` guards `navigator` and `globalThis.addEventListener` (always online in Node); `sentry/src/reporter/report-data.ts` sets the event `url` via `globalThis.location?.href ?? ""` (empty string in Node); `DataReporter.flush()` waits for pending asynchronous before-send hooks and in-flight requests, then drains all batches until empty or a transport failure. Both entries expose `flush()` via `sentry/src/core/api.ts`, which also drains debounced code errors first. Disposed reporters cannot revive pending reports, hooks reset on reinit, disabled SDKs suppress manual reports, and hook failures cannot recursively crash the process. Node declarations do not require lib.dom. `pnpm --filter @yukino.js/sentry test:package` verifies the built ESM/CJS exports, real subprocess crashes, dependency isolation, and declarations.
 
 ## Vite Dev-Server Plugin
 
-A dev-server mock report endpoint that writes reported data to log files instead of a real server (`sentry/src/vite.ts`). The `@yukino.js/sentry/vite` entry exports `sentryPlugin` (named export and default export); one factory covers the supported Vite peer range (`^7 || ^8`). Options default to `{}` (`ISentryPluginOptions`); `dsn` is the URL path to intercept, defaulting to `"/sentry"` (`DEFAULT_MOCK_DSN` in `sentry/src/node/dev-endpoint.ts`).
+The Vite plugin creates a mock report endpoint and writes reports to log files (`sentry/src/vite.ts`). `@yukino.js/sentry/vite` exports `sentryPlugin` as both a named and a default export for Vite 7 and 8. It accepts an optional `SentryPluginOptions` object. `dsn` is the URL path to intercept and defaults to `"/sentry"` (`DEFAULT_MOCK_DSN` in `sentry/src/node/dev-endpoint.ts`).
 
 ```ts
 // vite.config.ts
@@ -441,7 +438,7 @@ export default defineConfig({ plugins: [sentryPlugin({ dsn: "/api/log" })] });
 
 ## Webpack Dev-Server Plugin
 
-The same mock endpoint for webpack-dev-server, with source map resolution from emitted `.map` assets (`sentry/src/webpack.ts`). Requires `webpack` and `webpack-dev-server` as dev dependencies. All exports accept `{ dsn?: string }` (`ISentryWebpackPluginOptions`); the dsn resolves like the Vite plugin (option value, else `"/sentry"`).
+The webpack-dev-server plugin creates a mock report endpoint with source map resolution from emitted `.map` assets (`sentry/src/webpack.ts`). It requires `webpack` and `webpack-dev-server` as dev dependencies. The factory, plugin constructor, and middleware accept an optional `SentryWebpackPluginOptions` object with a `dsn` that defaults to `"/sentry"`.
 
 | Export                | Description                                                                   |
 | --------------------- | ----------------------------------------------------------------------------- |
@@ -481,7 +478,7 @@ The companion ingest server (`server/`, Koa + TypeScript; default port 8088, con
 
 | Method & Path          | Behavior                                                                                                                                                                                                                           |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/log`        | Accepts a JSON array of `IReportData` events. Responds `204` on success; `400` on empty body; `413` over `body_limit`; `500` on log-write failure. Each batch is appended as one JSONL line under `logs/<YYYY-MM>/sentry_*.jsonl`. |
+| `POST /api/log`        | Accepts a JSON array of `ReportData` events. Responds `204` on success; `400` on empty body; `413` over `body_limit`; `500` on log-write failure. Each batch is appended as one JSONL line under `logs/<YYYY-MM>/sentry_*.jsonl`. |
 | `HEAD /api/log`        | Responds `204`. Serves the SDK's server-recovery probe.                                                                                                                                                                            |
 | `GET /api/health`      | `{ status: "ok", timestamp, services: { disk } }` — writes and deletes a probe file in the log dir.                                                                                                                                |
 | `GET /api/logs/files`  | Lists log files as `{ name, size, mtime, lines }[]`, newest first, `Cache-Control: no-store`.                                                                                                                                      |

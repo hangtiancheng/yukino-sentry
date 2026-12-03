@@ -37,6 +37,23 @@ import { init as initNode, traceError, flush } from "@yukino.js/sentry/node";
 
 Each public export provides ESM, CJS, and TypeScript declaration files.
 
+### TypeScript migration to 0.0.3
+
+Update type imports when upgrading from `0.0.2`. Most renamed types drop the `I` or `T` prefix. The union of all event payload types is now `ReportPayloadAll`.
+
+| `0.0.2`                       | `0.0.3`                      |
+| ----------------------------- | ---------------------------- |
+| `IOptions`                    | `Options`                    |
+| `IReportData`                 | `ReportData`                 |
+| `IReportPayload`              | `ReportPayload`              |
+| `TReportPayload`              | `ReportPayloadAll`           |
+| `IBreadcrumbItem`             | `BreadcrumbItem`             |
+| `ITraceContext`               | `TraceContext`               |
+| `ISentryPluginOptions`        | `SentryPluginOptions`        |
+| `ISentryWebpackPluginOptions` | `SentryWebpackPluginOptions` |
+
+Import `SentryPluginOptions` from `@yukino.js/sentry/vite` and `SentryWebpackPluginOptions` from `@yukino.js/sentry/webpack`. The other types above are available from both `@yukino.js/sentry` and `@yukino.js/sentry/node`.
+
 ## Quick Start
 
 ```ts
@@ -165,7 +182,7 @@ init({
 
 ## Report Data
 
-Reporter sends `IReportData` objects to the configured `dsn`.
+The reporter sends batches of `ReportData` objects to the configured `dsn`. Each report's `payload` uses the `ReportPayloadAll` union.
 
 | Field         | Description                           |
 | ------------- | ------------------------------------- |
@@ -822,14 +839,11 @@ export default defineConfig({
 
 ### Available Exports
 
-| Export          | Vite Version | Description                             |
-| --------------- | ------------ | --------------------------------------- |
-| `sentryPlugin`  | Vite 8       | Default export. For current Vite.       |
-| `sentryPlugin7` | Vite 7       | For projects using Vite 7 specifically. |
-
-Both factories take an optional options object.
+`@yukino.js/sentry/vite` provides `sentryPlugin` as both a named and a default export for Vite 7 and 8.
 
 ### Options
+
+The factory accepts an optional `SentryPluginOptions` object.
 
 | Option | Type     | Default     | Description                              |
 | ------ | -------- | ----------- | ---------------------------------------- |
@@ -858,6 +872,8 @@ export default {
 | `sentryPlugin`        | Factory returning a `SentryWebpackPlugin` instance. Default export.           |
 | `SentryWebpackPlugin` | Webpack plugin class. No-op unless `compiler.options.devServer` exists.       |
 | `sentryMiddleware`    | Connect/express-style middleware for manual mounting (no source map support). |
+
+The factory, plugin constructor, and middleware accept an optional `SentryWebpackPluginOptions` object with a `dsn` that defaults to `"/sentry"`.
 
 ## Browser Compatibility
 
