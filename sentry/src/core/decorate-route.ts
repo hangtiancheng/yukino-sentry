@@ -3,18 +3,12 @@ import { decorateProp, getBaseData } from "../utils";
 import type { Cleanup } from "../utils/decorate-prop.js";
 import { pub } from "./bus.js";
 
-let latestHref = "";
-
 function getCurrentRouteUrl(): string {
   return globalThis.location?.href ?? "";
 }
 
-function normalizeRouteUrl(url: string | URL): string {
-  return new URL(url.toString(), getCurrentRouteUrl()).href;
-}
-
 export function pubHistory(): Cleanup {
-  latestHref = getCurrentRouteUrl();
+  let latestHref = getCurrentRouteUrl();
 
   const popstateListener = () => {
     const from = latestHref;
@@ -31,6 +25,11 @@ export function pubHistory(): Cleanup {
     });
   };
   globalThis.addEventListener("popstate", popstateListener);
+  // Hash navigation changes the URL without calling either History method.
+  const syncHref = () => {
+    latestHref = getCurrentRouteUrl();
+  };
+  globalThis.addEventListener("hashchange", syncHref);
 
   const historyDecorator = (oldPropsVal: History["pushState"]) => {
     return function (
@@ -39,12 +38,9 @@ export function pubHistory(): Cleanup {
       unused: string,
       url?: string | URL | null,
     ) {
-      if (!url) {
-        return oldPropsVal.call(this, data, unused, url);
-      }
-      const from = latestHref;
-      const to = normalizeRouteUrl(url);
+      const from = getCurrentRouteUrl();
       const result = oldPropsVal.call(this, data, unused, url);
+      const to = getCurrentRouteUrl();
       if (from !== to) {
         latestHref = to;
         pub(EventType.History, {
@@ -69,6 +65,7 @@ export function pubHistory(): Cleanup {
   );
   return () => {
     globalThis.removeEventListener("popstate", popstateListener);
+    globalThis.removeEventListener("hashchange", syncHref);
     cleanupReplaceState();
     cleanupPushState();
   };

@@ -547,7 +547,7 @@ enablePlugin(
 );
 ```
 
-Screen recording is based on rrweb. The plugin keeps a rolling record window. When selected error or network events occur, the recent record window is reported as a `ScreenRecord` event.
+The rrweb plugin keeps a bounded recording window. When the SDK queues a matching event, the plugin can upload the current window as a `ScreenRecord` with the same trace ID and a `triggerEventId` pointing to that event.
 
 `recordOptions` accepts rrweb's `maskAllInputs`, `maskInputOptions`, `maskInputFn`, `maskTextClass`, `maskTextSelector`, `maskTextFn`, `blockClass`, `blockSelector`, `ignoreClass`, `ignoreSelector`, `recordCanvas`, and `inlineImages`, with types derived from the installed recorder. Custom masking callbacks are passed through unchanged. The plugin owns `emit` and `checkoutEveryNms`; use `durationMs` to configure the recording window.
 

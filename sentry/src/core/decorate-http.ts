@@ -39,6 +39,7 @@ function makeHttpData(
     name: type === EventType.Fetch ? "Fetch" : "XMLHttpRequest",
     api: sanitizeUrl(url),
     method,
+    ...(globalThis.location ? { pageUrl: globalThis.location.href } : {}),
     spanId: generateSpanId(),
     elapsedTime: 0,
     statusCode: 0,
@@ -51,28 +52,40 @@ function shouldIgnoreRequest(api: string, endpoint: string): boolean {
   );
 }
 
+function useTraceparent(data: HttpData, header: string): void {
+  const context = parseTraceparent(header);
+  if (!context) return;
+  data.traceId = context.traceId;
+  data.spanId = context.spanId;
+}
+
 export function pubXhr(): Cleanup {
   if (typeof XMLHttpRequest === "undefined") return noop;
   const endpoint = resolveUrl(sentry.options.dsn);
   const requests = new WeakMap<
     XMLHttpRequest,
-    { method: string; url: string; hasTraceparent?: boolean }
+    { method: string; url: string; traceparent?: string; cleanup?: Cleanup }
   >();
   const xhrProto = XMLHttpRequest.prototype;
   let active = true;
   const restoreOpen = decorateProp(xhrProto, "open", (open: XhrOpen) => {
-    return function (
-      this: XMLHttpRequest,
-      method: string,
-      url: string | URL,
-      async?: boolean,
-      username?: string | null,
-      password?: string | null,
-    ) {
-      open.call(this, method, url, async ?? true, username, password);
-      const api = String(url);
-      if (shouldIgnoreRequest(api, endpoint)) requests.delete(this);
-      else requests.set(this, { method: method.toUpperCase(), url: api });
+    return function (this: XMLHttpRequest, ...args: Parameters<XhrOpen>) {
+      const [method, url] = args;
+      const previous = requests.get(this);
+      open.apply(this, args);
+      previous?.cleanup?.();
+      requests.delete(this);
+      if (!active) return;
+      try {
+        const api = String(url);
+        if (!shouldIgnoreRequest(api, endpoint))
+          requests.set(this, {
+            method: String(method).toUpperCase(),
+            url: api,
+          });
+      } catch {
+        // Native XHR has already opened the request.
+      }
     };
   });
   const restoreHeader = decorateProp(
@@ -82,8 +95,12 @@ export function pubXhr(): Cleanup {
       return function (this: XMLHttpRequest, name: string, value: string) {
         setHeader.call(this, name, value);
         const request = requests.get(this);
-        if (request && name.toLowerCase() === TRACEPARENT_HEADER)
-          request.hasTraceparent = true;
+        if (
+          request &&
+          typeof name === "string" &&
+          name.toLowerCase() === TRACEPARENT_HEADER
+        )
+          request.traceparent = request.traceparent === undefined ? value : "";
       };
     },
   );
@@ -93,12 +110,19 @@ export function pubXhr(): Cleanup {
       body?: Document | XMLHttpRequestBodyInit | null,
     ) {
       const request = requests.get(this);
-      if (!request || this.readyState !== XMLHttpRequest.OPENED)
+      if (
+        !active ||
+        !request ||
+        request.cleanup ||
+        this.readyState !== XMLHttpRequest.OPENED
+      )
         return send.call(this, body);
 
       const data = makeHttpData(EventType.Xhr, request.method, request.url);
       const start = performance.now();
-      if (!request.hasTraceparent && shouldPropagateTrace(request.url)) {
+      if (request.traceparent !== undefined) {
+        useTraceparent(data, request.traceparent);
+      } else if (shouldPropagateTrace(request.url)) {
         try {
           this.setRequestHeader(
             TRACEPARENT_HEADER,
@@ -108,8 +132,18 @@ export function pubXhr(): Cleanup {
           // The original send call still determines whether the request is valid.
         }
       }
+      let aborted = false;
+      const onAbort = () => {
+        aborted = true;
+      };
+      const cleanup = () => {
+        this.removeEventListener("abort", onAbort);
+        this.removeEventListener("loadend", onLoadEnd);
+        delete request.cleanup;
+      };
       const onLoadEnd = () => {
-        if (!active) return;
+        cleanup();
+        if (!active || aborted) return;
         try {
           data.elapsedTime = Math.round(performance.now() - start);
           data.statusCode = this.status;
@@ -129,11 +163,13 @@ export function pubXhr(): Cleanup {
           // Telemetry must not alter XHR event delivery.
         }
       };
+      request.cleanup = cleanup;
+      this.addEventListener("abort", onAbort, { once: true });
       this.addEventListener("loadend", onLoadEnd, { once: true });
       try {
         return send.call(this, body);
       } catch (error) {
-        this.removeEventListener("loadend", onLoadEnd);
+        cleanup();
         throw error;
       }
     };
@@ -185,46 +221,54 @@ export function pubFetch(): Cleanup {
   const endpoint = resolveUrl(sentry.options.dsn);
   const restore = decorateProp(globalThis, "fetch", (fetch) => {
     return function (input: RequestInfo | URL, options?: RequestInit) {
+      if (!active) return fetch.call(globalThis, input, options);
       const request =
         typeof Request !== "undefined" && input instanceof Request
           ? input
           : undefined;
-      const api = request?.url ?? String(input);
-      if (shouldIgnoreRequest(api, endpoint))
-        return fetch.call(globalThis, input, options);
-
-      const data = makeHttpData(
-        EventType.Fetch,
-        (options?.method ?? request?.method ?? "GET").toUpperCase(),
-        api,
-      );
-      const shouldReadBody = sentry.options.captureHttpResponseBody;
       let init = options;
-      if (shouldPropagateTrace(api)) {
-        try {
+      let data: HttpData | undefined;
+      let api = "";
+      try {
+        api = request?.url ?? String(input);
+        if (!shouldIgnoreRequest(api, endpoint)) {
+          data = makeHttpData(
+            EventType.Fetch,
+            String(options?.method ?? request?.method ?? "GET").toUpperCase(),
+            api,
+          );
+        }
+      } catch {
+        // Leave input conversion and validation to native fetch.
+      }
+      if (!data) return fetch.call(globalThis, input, options);
+      const event = data;
+      const shouldReadBody = sentry.options.captureHttpResponseBody;
+      try {
+        if (
+          shouldPropagateTrace(api) &&
+          (options?.mode ?? request?.mode) !== "no-cors"
+        ) {
           const headers = new Headers(options?.headers ?? request?.headers);
           const existing = headers.get(TRACEPARENT_HEADER);
-          if (existing === null) {
+          if (existing !== null) {
+            useTraceparent(data, existing);
+          } else {
             headers.set(
               TRACEPARENT_HEADER,
               formatTraceparent(data.traceId, data.spanId),
             );
-            init = { ...options, headers };
-          } else {
-            const context = parseTraceparent(existing);
-            if (context) {
-              data.traceId = context.traceId;
-              data.spanId = context.spanId;
-            }
+            init = { headers };
+            Object.setPrototypeOf(init, options ?? null);
           }
-        } catch {
-          // Preserve fetch's validation and rejection behavior.
         }
+      } catch {
+        // Preserve fetch's validation and rejection behavior.
       }
 
       const start = performance.now();
       const report = () => {
-        if (active) pub(EventType.Fetch, data);
+        if (active) pub(EventType.Fetch, event);
       };
       return fetch.call(globalThis, input, init).then(
         (response) => {
@@ -234,30 +278,42 @@ export function pubFetch(): Cleanup {
             response.type === "opaqueredirect"
           )
             return response;
-          data.elapsedTime = Math.round(performance.now() - start);
-          data.statusCode = response.status;
-          const timing = parseServerTiming(
-            response.headers.get("server-timing"),
-          );
-          if (timing?.length) data.serverTiming = timing;
-          if (shouldReadBody && response.status >= 400) {
-            void readErrorResponse(response)
-              .then((body) => {
-                if (body !== undefined) data.responseData = body;
-              })
-              .catch(noop)
-              .then(report);
-          } else {
-            report();
+          try {
+            event.elapsedTime = Math.round(performance.now() - start);
+            event.statusCode = response.status;
+            const timing = parseServerTiming(
+              response.headers.get("server-timing"),
+            );
+            if (timing?.length) event.serverTiming = timing;
+            if (shouldReadBody && response.status >= 400) {
+              void readErrorResponse(response)
+                .then((body) => {
+                  if (body !== undefined) event.responseData = body;
+                })
+                .catch(noop)
+                .then(report);
+            } else {
+              report();
+            }
+          } catch {
+            // Preserve the application's response if instrumentation fails.
           }
           return response;
         },
         (error: unknown) => {
-          if (active && !(init?.signal ?? request?.signal)?.aborted) {
-            data.elapsedTime = Math.round(performance.now() - start);
-            data.message =
-              error instanceof Error ? error.message : "Network error";
-            report();
+          try {
+            const signal = init?.signal;
+            if (
+              active &&
+              !(signal === undefined ? request?.signal : signal)?.aborted
+            ) {
+              event.elapsedTime = Math.round(performance.now() - start);
+              event.message =
+                error instanceof Error ? error.message : "Network error";
+              report();
+            }
+          } catch {
+            // Preserve the original rejection.
           }
           throw error;
         },

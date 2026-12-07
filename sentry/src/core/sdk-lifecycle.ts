@@ -36,7 +36,6 @@ export function createSdkLifecycle(hooks: SdkLifecycleHooks): SdkLifecycle {
     sentry.setOptions({ dsn: "", disabled: true });
     breadcrumb.clear();
     clearErrorDedup();
-    sentry.shouldScreenRecord = false;
   }
 
   function init(options: InitOptions): void {
@@ -76,10 +75,7 @@ export function createSdkLifecycle(hooks: SdkLifecycleHooks): SdkLifecycle {
   }
 
   function enablePlugin(...plugins: SentryPlugin[]): void {
-    for (const plugin of plugins) {
-      plugin.init();
-      registerPlugin(plugin);
-    }
+    for (const plugin of plugins) registerPlugin(plugin);
   }
 
   return { init, destroy, isInitialized, enablePlugin };

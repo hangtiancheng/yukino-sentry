@@ -21,7 +21,7 @@ import { destroy, flush, init, traceError } from "@/index.js";
 import type { InitOptions } from "@/core/options-schema.js";
 import type { ReportData } from "@/types/index.js";
 import { getBaseData, sentry } from "@/utils/index.js";
-import { findPayload, getPayloads } from "./report-payloads.js";
+import { findPayload, getPayloads, isRecord } from "./report-payloads.js";
 
 const TRACEPARENT_VALUE_PATTERN = /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/;
 
@@ -214,7 +214,7 @@ describe("fetch trace propagation", () => {
     expect(traceparentOf(lastFetchInit())).toBeNull();
   });
 
-  it("merges Request and init headers without dropping either", async () => {
+  it("preserves native header replacement when RequestInit provides headers", async () => {
     stubFetch();
     initForHttp();
 
@@ -230,6 +230,51 @@ describe("fetch trace propagation", () => {
     expect(headers.get("x-from-request")).toBeNull();
     expect(headers.get("x-from-init")).toBe("2");
     expect(headers.get(TRACEPARENT_HEADER)).toMatch(TRACEPARENT_VALUE_PATTERN);
+  });
+
+  it("preserves inherited RequestInit values when adding trace context", async () => {
+    stubFetch();
+    initForHttp();
+    const options: RequestInit = {};
+    Object.setPrototypeOf(options, { method: "POST", body: "order" });
+    await globalThis.fetch("/api/orders", options);
+    expect(lastFetchInit()?.method).toBe("POST");
+    expect(lastFetchInit()?.body).toBe("order");
+    expect(traceparentOf(lastFetchInit())).toMatch(TRACEPARENT_VALUE_PATTERN);
+  });
+
+  it("associates a slow request with its starting page", async () => {
+    let finish: ((response: Response) => void) | undefined;
+    stubFetch();
+    fetchMock.mockImplementation((input) => {
+      if (input === "/api/log")
+        return Promise.resolve(new Response(null, { status: 204 }));
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    });
+    const beacon = captureReports();
+    const originalUrl = location.href;
+    initForHttp({ cacheMaxLength: 1, enableHistory: true });
+    try {
+      const request = globalThis.fetch("/api/slow");
+      const traceId = parseTraceparent(
+        traceparentOf(lastFetchInit()) ?? undefined,
+      )?.traceId;
+      history.pushState({}, "", "/next");
+      finish?.(new Response(null, { status: 500 }));
+      await request;
+      await flush();
+      expect(
+        findPayload(beacon.mock.calls.flatMap(getPayloads), "Fetch"),
+      ).toMatchObject({
+        url: originalUrl,
+        traceId,
+      });
+    } finally {
+      destroy();
+      history.replaceState({}, "", originalUrl);
+    }
   });
 
   it("reports http events with the propagated span id", async () => {
@@ -300,6 +345,31 @@ describe("xhr trace propagation", () => {
     xhr.send();
 
     expect(setHeader).not.toHaveBeenCalled();
+  });
+
+  it("uses a caller-provided XHR trace and skips deliberately aborted requests", async () => {
+    vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(() => {});
+    const beacon = captureReports();
+    initForHttp({ enableXhr: true, cacheMaxLength: 1 });
+    const traceId = generateTraceId();
+    const spanId = generateSpanId();
+    const failed = createOpenedXhr("/api/failed");
+    failed.setRequestHeader("Traceparent", formatTraceparent(traceId, spanId));
+    failed.send();
+    failed.dispatchEvent(new Event("loadend"));
+    const aborted = createOpenedXhr("/api/aborted");
+    aborted.send();
+    aborted.dispatchEvent(new Event("abort"));
+    aborted.dispatchEvent(new Event("loadend"));
+    await flush();
+    const events = beacon.mock.calls.flatMap(getPayloads);
+    expect(
+      events.filter(
+        (event) => isRecord(event) && event.type === "XMLHttpRequest",
+      ),
+    ).toEqual([
+      expect.objectContaining({ api: "/api/failed", traceId, spanId }),
+    ]);
   });
 });
 

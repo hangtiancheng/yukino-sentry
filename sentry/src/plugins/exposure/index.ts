@@ -20,7 +20,10 @@ interface ExposureState {
 }
 
 class ExposurePlugin extends SentryPlugin {
-  private ioMap = new Map<number, IntersectionObserver>();
+  private ioMap = new Map<
+    number,
+    { observer: IntersectionObserver; count: number }
+  >();
   private targetMap = new Map<Element, ExposureState>();
 
   init() {
@@ -32,7 +35,7 @@ class ExposurePlugin extends SentryPlugin {
       (entries) => {
         entries.forEach((entry) => {
           const targetObj = this.targetMap.get(entry.target);
-          if (!targetObj) return;
+          if (!targetObj || targetObj.threshold !== threshold) return;
 
           if (entry.isIntersecting && entry.intersectionRatio >= threshold) {
             targetObj.showTime ??= entry.time;
@@ -69,18 +72,19 @@ class ExposurePlugin extends SentryPlugin {
     const inputList = Array.isArray(targets) ? targets : [targets];
     const list = inputList.map((item) => exposureTargetSchema.parse(item));
     list.forEach((item) => {
+      if (this.targetMap.has(item.target)) return;
       const threshold = item.threshold ?? 0.5;
-      const observer =
-        this.ioMap.get(threshold) ?? this.initObserver(threshold);
-      this.ioMap.set(threshold, observer);
-
-      if (!this.targetMap.has(item.target)) {
-        observer.observe(item.target);
-        this.targetMap.set(item.target, {
-          threshold,
-          params: item.params ?? {},
-        });
-      }
+      const group = this.ioMap.get(threshold) ?? {
+        observer: this.initObserver(threshold),
+        count: 0,
+      };
+      group.observer.observe(item.target);
+      group.count++;
+      this.ioMap.set(threshold, group);
+      this.targetMap.set(item.target, {
+        threshold,
+        params: item.params ?? {},
+      });
     });
   }
 
@@ -93,15 +97,18 @@ class ExposurePlugin extends SentryPlugin {
     const targetObj = this.targetMap.get(target);
     if (!targetObj) return;
 
-    const io = this.ioMap.get(targetObj.threshold);
-    if (io) {
-      io.unobserve(target);
+    const { threshold } = targetObj;
+    const group = this.ioMap.get(threshold);
+    group?.observer.unobserve(target);
+    if (group && --group.count === 0) {
+      group.observer.disconnect();
+      this.ioMap.delete(threshold);
     }
     this.targetMap.delete(target);
   }
 
   public override destroy(): void {
-    this.ioMap.forEach((observer) => {
+    this.ioMap.forEach(({ observer }) => {
       observer.disconnect();
     });
     this.ioMap.clear();

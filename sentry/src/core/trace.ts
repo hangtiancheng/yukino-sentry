@@ -2,6 +2,7 @@ import { testPattern } from "../utils/test-pattern.js";
 import type { TraceContext } from "../types/index.js";
 import { isBrowserRuntime } from "../utils/runtime.js";
 import sentry from "../utils/sentry.js";
+import { resolveUrl } from "../utils/telemetry-url.js";
 
 const TRACEPARENT_PATTERN = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;
 const ZERO_TRACE_ID = "00000000000000000000000000000000";
@@ -71,7 +72,7 @@ function isSameOriginUrl(url: string): boolean {
   const location = globalThis.location;
   if (!location) return false;
   try {
-    return new URL(url, location.href).origin === location.origin;
+    return new URL(resolveUrl(url)).origin === location.origin;
   } catch {
     return false;
   }

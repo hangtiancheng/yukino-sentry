@@ -110,7 +110,7 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
         <SourceBadge event={event} />
         <Badge variant="destructive">{event.type}</Badge>
         <Badge variant="outline">{event.name}</Badge>
-        {payload?.batchError ? (
+        {payload?.batchErrorLength ? (
           <Badge variant="secondary">Batch x{payload.batchErrorLength}</Badge>
         ) : null}
         <span className="text-muted-foreground text-xs tabular-nums">
@@ -245,7 +245,7 @@ export default function ErrorsPage() {
   );
 
   const batchCount = useMemo(
-    () => errors.filter((event) => event.payload?.batchError).length,
+    () => errors.filter((event) => event.payload?.batchErrorLength).length,
     [errors],
   );
   const reactCount = useMemo(
@@ -353,7 +353,7 @@ export default function ErrorsPage() {
                     </td>
                     <td className="max-w-0 p-2 align-middle whitespace-nowrap">
                       <span className="block truncate" title={event.message}>
-                        {event.payload?.batchError ? (
+                        {event.payload?.batchErrorLength ? (
                           <Badge variant="secondary" className="mr-1">
                             ×{event.payload.batchErrorLength}
                           </Badge>

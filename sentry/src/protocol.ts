@@ -17,7 +17,6 @@ const deviceSchema = z.object({
   browserVersion: shortString,
   osName: shortString,
   osVersion: shortString,
-  userAgent: shortString,
   deviceType: shortString,
   deviceModel: shortString,
   language: shortString,

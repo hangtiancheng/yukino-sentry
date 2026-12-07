@@ -18,7 +18,7 @@ import reporter from "../reporter";
 import breadcrumb from "./breadcrumb.js";
 import { reportOncePerError } from "./error-dedup.js";
 import { handleCodeError } from "./handle-code-error.js";
-import { describeTelemetry } from "../utils/normalize.js";
+import { normalizeTelemetry } from "../utils/normalize.js";
 import { sanitizeUrl } from "../utils/telemetry-url.js";
 
 export const handleError: EventHandler<BaseDataWithEvent> = ({
@@ -79,7 +79,7 @@ function reportRuntimeError(
     ...rest,
     name,
     message,
-    extra: stack || err,
+    extra: stack || undefined,
   });
 }
 
@@ -87,23 +87,48 @@ function reportUnknownError(
   err: unknown,
   rest: Omit<BaseDataWithEvent, "extra">,
 ): void {
+  const normalized = normalizeTelemetry(err);
+  const fields =
+    normalized && typeof normalized === "object" && !Array.isArray(normalized)
+      ? normalized
+      : undefined;
+  const name =
+    fields && "name" in fields && typeof fields.name === "string"
+      ? fields.name
+      : "Unknown Error";
+  const stack =
+    fields && "stack" in fields && typeof fields.stack === "string"
+      ? fields.stack
+      : undefined;
   const message =
-    typeof err === "object" && err !== null
-      ? describeTelemetry(err)
-      : String(err);
+    fields && "message" in fields && typeof fields.message === "string"
+      ? fields.message
+      : describeUnknownError(err, normalized);
   if (isIgnoredError(message)) return;
   reportBaseError({
     ...rest,
-    name: "Unknown Error",
+    name,
     message,
-    extra: err,
+    extra: stack,
   });
+}
+
+function describeUnknownError(error: unknown, normalized: unknown): string {
+  if (typeof normalized === "string") return normalized;
+  if (normalized && typeof normalized === "object")
+    return JSON.stringify(normalized).slice(0, 8192);
+  return String(error);
 }
 
 function reportBaseError(data: BaseDataWithEvent): void {
   const payload: BaseDataWithEvent = { ...data, status: Status.Error };
   reportOncePerError(
-    `${data.type}-${payload.name}-${payload.message}-${typeof payload.extra === "string" ? payload.extra.slice(0, 512) : ""}`,
+    JSON.stringify([
+      payload.type,
+      payload.name.slice(0, 256),
+      payload.message.slice(0, 1024),
+      typeof payload.extra === "string" ? payload.extra.slice(0, 512) : "",
+    ]),
     () => {
       reporter.send(payload);
     },

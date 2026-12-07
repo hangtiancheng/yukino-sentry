@@ -66,4 +66,17 @@ describe("page-view aggregation contract", () => {
     ]);
     expect(payloads[3]?.pageUrl).toBe(location.href);
   });
+
+  it("keeps one visit for query and anchor changes, and counts hash routes", () => {
+    initPageView();
+    const url = location.href;
+    recordRoutePageView("?search=private", url, "HistoryChange");
+    recordRoutePageView("#heading", url, "HashChange");
+    recordRoutePageView("#/reports?search=private", url, "HashChange");
+    const pages = vi
+      .mocked(reporter.send)
+      .mock.calls.map(([payload]) => payload)
+      .filter((payload) => payload.pageViewKind === "visit");
+    expect(pages.map((page) => page.pageUrl)).toEqual([url, url + "#/reports"]);
+  });
 });

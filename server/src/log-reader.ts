@@ -1,4 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { destroyGroup, newGroup, type Group } from "@yukino.js/cache";
@@ -190,9 +196,46 @@ export function computeEventsEtag(file: string): string | null {
   return `"${hash}"`;
 }
 
-export async function* iterateLogEvents(): AsyncGenerator<unknown> {
+export async function* iterateLogEvents(
+  signal?: AbortSignal,
+): AsyncGenerator<unknown> {
   for (const entry of listLogFileStats()) {
-    yield* (await loadParsedFile(entry)).events;
+    signal?.throwIfAborted();
+    // Snapshot each file's extent so sustained ingestion cannot prolong a search.
+    if (!entry.size) continue;
+    const stream = createReadStream(entry.fullPath, {
+      end: entry.size - 1,
+      encoding: "utf8",
+      signal,
+    });
+    let remainder = "";
+    try {
+      for await (const chunk of stream) {
+        const lines = (remainder + String(chunk)).split("\n");
+        remainder = lines.pop() ?? "";
+        for (const line of lines) {
+          signal?.throwIfAborted();
+          const events: unknown[] = [];
+          parseJsonlLine(line, events);
+          yield* events;
+        }
+      }
+      if (remainder) {
+        signal?.throwIfAborted();
+        const events: unknown[] = [];
+        parseJsonlLine(remainder, events);
+        yield* events;
+      }
+    } catch (error) {
+      if (!(
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ENOENT"
+      ))
+        throw error;
+    } finally {
+      stream.destroy();
+    }
   }
 }
 
@@ -203,8 +246,26 @@ export async function readEvents(
   if (requested === null) return null;
 
   const events: unknown[] = [];
+  const seen = new Set<string>();
   for (const entry of requested.entries) {
-    events.push(...(await loadParsedFile(entry)).events);
+    for (const event of (await loadParsedFile(entry)).events) {
+      if (
+        event &&
+        typeof event === "object" &&
+        "id" in event &&
+        typeof event.id === "string" &&
+        event.id
+      ) {
+        const projectId =
+          "projectId" in event && typeof event.projectId === "string"
+            ? event.projectId
+            : "";
+        const key = JSON.stringify([projectId, event.id]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
+      events.push(event);
+    }
   }
 
   events.sort((a, b) => timestampOf(a) - timestampOf(b));

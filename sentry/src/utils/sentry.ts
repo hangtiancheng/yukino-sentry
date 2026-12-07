@@ -14,8 +14,6 @@ declare global {
 class Sentry implements SentryState {
   options: Options = { ...DEFAULT_OPTIONS };
 
-  shouldScreenRecord = false;
-
   #deviceInfo: DeviceInfo | null = null;
 
   runtime?: RuntimeInfo;

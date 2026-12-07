@@ -141,30 +141,12 @@ export async function resolveFrame(
   }
 }
 
-export async function resolveStack(
-  loadMap: MapLoader,
-  stack: string,
-): Promise<ResolvedFrame[]> {
-  const frames = parseStack(stack);
-  const resolved: ResolvedFrame[] = [];
-  for (const frame of frames) {
-    resolved.push(await resolveFrame(loadMap, frame));
-  }
-  return resolved;
-}
+const errorExtraSchema = z.looseObject({ stack: z.string().optional() });
 
-function isStackLike(value: string): boolean {
-  return /(^|\n)\s*at .+:\d+:\d+/.test(value) || /@.+:\d+:\d+/.test(value);
-}
-
-const frameworkExtraSchema = z.looseObject({ stack: z.string().optional() });
-
-function frameworkStackOf(payload: {
-  extra?: unknown;
-  stack?: unknown;
-}): string | null {
+function stackOf(payload: { extra?: unknown; stack?: unknown }): string | null {
   if (typeof payload.stack === "string") return payload.stack;
-  const extra = frameworkExtraSchema.safeParse(payload.extra);
+  if (typeof payload.extra === "string") return payload.extra;
+  const extra = errorExtraSchema.safeParse(payload.extra);
   if (extra.success && typeof extra.data.stack === "string")
     return extra.data.stack;
   return null;
@@ -180,29 +162,28 @@ async function enrichRecord(
   const payload = rec.payload;
   if (!payload) return record;
 
-  const frames: ResolvedFrame[] = [];
+  const stack = stackOf(payload);
+  const raw = stack ? parseStack(stack) : [];
+  const script = rec.name ? splitScriptUrl(rec.name).pathname : undefined;
   if (
-    rec.type === "Error" &&
-    typeof rec.name === "string" &&
+    (rec.type === "Error" || rec.type === "Event unhandledrejection") &&
+    rec.name &&
     typeof payload.line === "number" &&
-    typeof payload.column === "number"
+    payload.line > 0 &&
+    typeof payload.column === "number" &&
+    payload.column > 0 &&
+    !raw.some(
+      (frame) =>
+        splitScriptUrl(frame.url).pathname === script &&
+        frame.line === payload.line &&
+        frame.column === payload.column,
+    )
   ) {
-    frames.push(
-      await resolveFrame(loadMap, {
-        url: rec.name,
-        line: payload.line,
-        column: payload.column,
-      }),
-    );
-  } else if (typeof payload.extra === "string" && isStackLike(payload.extra)) {
-    frames.push(...(await resolveStack(loadMap, payload.extra)));
-  } else if (
-    rec.type === "React" ||
-    rec.type === "Vue" ||
-    rec.type === "OtherFrameworks"
-  ) {
-    const stack = frameworkStackOf(payload);
-    if (stack) frames.push(...(await resolveStack(loadMap, stack)));
+    raw.unshift({ url: rec.name, line: payload.line, column: payload.column });
+  }
+  const frames: ResolvedFrame[] = [];
+  for (const frame of raw.slice(0, MAX_FRAMES)) {
+    frames.push(await resolveFrame(loadMap, frame));
   }
 
   if (frames.length === 0) return record;

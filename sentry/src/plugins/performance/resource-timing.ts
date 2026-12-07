@@ -12,6 +12,7 @@ import { supportsPerformanceEntryType } from "./performance-observer-support.js"
 type ResourceReporter = (data: PerformanceData) => void;
 
 const excludedInitiatorTypes = new Set(["fetch", "xmlhttprequest", "beacon"]);
+const resourceBatchSize = 50;
 
 function canUsePerformanceEntries(): boolean {
   return (
@@ -69,7 +70,10 @@ export function createResourceTimingData(
 }
 
 function isFromCache(entry: PerformanceResourceTiming): boolean {
-  return entry.transferSize === 0 || entry.encodedBodySize === 0;
+  return (
+    ("deliveryType" in entry && entry.deliveryType === "cache") ||
+    (entry.transferSize === 0 && entry.decodedBodySize > 0)
+  );
 }
 
 export function getResourceList(): readonly ResourceTimingData[] {
@@ -84,9 +88,15 @@ export function getResourceList(): readonly ResourceTimingData[] {
 }
 
 export function observeResourceTimings(onReport: ResourceReporter): Cleanup {
+  const reportBatches = (resources: readonly ResourceTimingData[]) => {
+    for (let index = 0; index < resources.length; index += resourceBatchSize) {
+      onReport(
+        makeResourceList(resources.slice(index, index + resourceBatchSize)),
+      );
+    }
+  };
   if (!supportsPerformanceEntryType("resource")) {
-    const initial = getResourceList();
-    if (initial.length) onReport(makeResourceList(initial));
+    reportBatches(getResourceList());
     return noop;
   }
   const observer = new globalThis.PerformanceObserver((entryList) => {
@@ -95,10 +105,7 @@ export function observeResourceTimings(onReport: ResourceReporter): Cleanup {
       .filter(isResourceTiming)
       .filter(shouldReportResource)
       .map(toResourceTiming);
-    const batchSize = 50;
-    for (let index = 0; index < resources.length; index += batchSize) {
-      onReport(makeResourceList(resources.slice(index, index + batchSize)));
-    }
+    reportBatches(resources);
   });
   observer.observe({ type: "resource", buffered: true });
   return () => observer.disconnect();
@@ -111,6 +118,6 @@ function makeResourceList(
     ...getBaseData(),
     name: "ResourceList",
     type: EventType.Performance,
-    resourceList: resources.slice(0, 50),
+    resourceList: resources,
   };
 }

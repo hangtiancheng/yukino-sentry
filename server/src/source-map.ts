@@ -188,78 +188,50 @@ export function parseStack(stack: string): RawFrame[] {
   return frames;
 }
 
-export async function resolveStack(stack: string): Promise<ResolvedFrame[]> {
-  const frames = parseStack(stack);
-  const resolved: ResolvedFrame[] = [];
-  for (const frame of frames) {
-    resolved.push(await resolveFrame(frame));
-  }
-  return resolved;
-}
-
-function isStackLike(value: string): boolean {
-  return /(^|\n)\s*at .+:\d+:\d+/.test(value) || /@.+:\d+:\d+/.test(value);
-}
-
 const errorRecordSchema = z.object({
-  type: z.literal("Error"),
+  type: z.string(),
+  status: z.literal("Error"),
   name: z.string(),
   payload: z.object({
-    line: z.number(),
-    column: z.number(),
-  }),
-});
-
-const extraStackRecordSchema = z.object({
-  payload: z.object({
-    extra: z.string().refine(isStackLike),
-  }),
-});
-
-const frameworkStackRecordSchema = z.object({
-  type: z.union([
-    z.literal("React"),
-    z.literal("Vue"),
-    z.literal("OtherFrameworks"),
-  ]),
-  payload: z.object({
+    line: z.number().int().positive().optional().catch(undefined),
+    column: z.number().int().positive().optional().catch(undefined),
     stack: z.string().optional(),
-    extra: z.looseObject({ stack: z.string().optional() }).optional(),
+    extra: z
+      .union([z.string(), z.looseObject({ stack: z.string().optional() })])
+      .optional()
+      .catch(undefined),
   }),
 });
 
 export async function enrichReportRecord(record: unknown): Promise<void> {
+  const parsed = errorRecordSchema.safeParse(record);
+  if (!parsed.success || !record || typeof record !== "object") return;
+  const { type, name, payload } = parsed.data;
+  const stack =
+    payload.stack ??
+    (typeof payload.extra === "string" ? payload.extra : payload.extra?.stack);
+  const raw = stack ? parseStack(stack) : [];
+  const script = name.split(/[?#]/, 1)[0];
+  if (
+    (type === "Error" || type === "Event unhandledrejection") &&
+    name &&
+    payload.line !== undefined &&
+    payload.column !== undefined &&
+    !raw.some(
+      (frame) =>
+        frame.url.split(/[?#]/, 1)[0] === script &&
+        frame.line === payload.line &&
+        frame.column === payload.column,
+    )
+  ) {
+    raw.unshift({ url: name, line: payload.line, column: payload.column });
+  }
   const frames: ResolvedFrame[] = [];
-
-  const errorResult = errorRecordSchema.safeParse(record);
-  if (errorResult.success) {
-    const { name, payload } = errorResult.data;
-    frames.push(
-      await resolveFrame({
-        url: name,
-        line: payload.line,
-        column: payload.column,
-      }),
-    );
-  } else {
-    const extraResult = extraStackRecordSchema.safeParse(record);
-    if (extraResult.success) {
-      frames.push(...(await resolveStack(extraResult.data.payload.extra)));
-    } else {
-      const fwResult = frameworkStackRecordSchema.safeParse(record);
-      if (fwResult.success) {
-        const { payload } = fwResult.data;
-        const stack = payload.extra?.stack ?? payload.stack;
-        if (stack) frames.push(...(await resolveStack(stack)));
-      }
-    }
+  for (const frame of raw.slice(0, MAX_FRAMES)) {
+    frames.push(await resolveFrame(frame));
   }
 
-  if (
-    frames.some((frame) => frame.resolved) &&
-    record !== null &&
-    typeof record === "object"
-  ) {
+  if (frames.some((frame) => frame.resolved)) {
     Object.assign(record, { sourcemap: { frames } });
   }
 }

@@ -2,7 +2,10 @@ import { existsSync, lstatSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Router from "@koa/router";
 import getRawBody from "raw-body";
-import { decodeReportBatch } from "@yukino.js/sentry/protocol";
+import {
+  decodeReportBatch,
+  MAX_REPORT_BYTES,
+} from "@yukino.js/sentry/protocol";
 import type Koa from "koa";
 import { encodeStoredReports } from "./stored-report.js";
 import { cfg } from "./config.js";
@@ -24,7 +27,7 @@ export function registerRoutes(app: Koa) {
     let body: Buffer;
     try {
       body = await getRawBody(ctx.req, {
-        limit: cfg.getConfig().server.body_limit,
+        limit: Math.min(cfg.getConfig().server.body_limit, MAX_REPORT_BYTES),
       });
     } catch (err) {
       if (ctx.res.destroyed) return;

@@ -4,7 +4,6 @@ import type { Options } from "./options.js";
 
 export interface Sentry {
   options: Options;
-  shouldScreenRecord: boolean;
   deviceInfo?: DeviceInfo | undefined;
   runtime?: RuntimeInfo | undefined;
   setOptions: (newOptions: Partial<Options>) => void;
@@ -22,7 +21,6 @@ export interface DeviceInfo {
   browserVersion: string;
   osName: string;
   osVersion: string;
-  userAgent: string;
   deviceType: string;
   deviceModel: string;
   language: string;
@@ -128,6 +126,7 @@ export interface CodeError extends ReportPayload {
 export interface ScreenRecordData extends ReportPayload {
   event: string;
   eventCount?: number;
+  triggerEventId?: string;
 }
 
 export interface ExposureData extends ReportPayload {
@@ -159,7 +158,6 @@ export type ReportPayloadAll =
   | BatchErrorData;
 
 export interface BatchErrorData extends ReportPayload {
-  batchError: true;
   batchErrorLength: number;
   batchErrorLastHappenTime: number;
 }

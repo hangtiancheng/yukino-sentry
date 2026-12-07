@@ -19,8 +19,5 @@ export function shouldQueuePayload(payload: ReportPayloadAll): boolean {
     sentryLogger.info(`Dropped by sample rate: ${payload.type}`);
     return false;
   }
-  if (options.screenRecordEventTypes.includes(payload.type)) {
-    sentry.shouldScreenRecord = true;
-  }
   return true;
 }

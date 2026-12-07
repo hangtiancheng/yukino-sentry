@@ -6,6 +6,7 @@ import {
   unzipScreenRecord,
 } from "@/plugins/screen-record/recorder.js";
 import type { DataReporter } from "@/types/index.js";
+import { requestScreenRecord } from "@/reporter/screen-record-trigger.js";
 import { sentry } from "@/utils/index.js";
 
 describe("screen recording privacy with real rrweb", () => {
@@ -14,7 +15,6 @@ describe("screen recording privacy with real rrweb", () => {
   afterEach(() => {
     stop?.();
     stop = undefined;
-    sentry.shouldScreenRecord = false;
     sentry.setOptions(DEFAULT_OPTIONS);
     document.body.innerHTML = "";
   });
@@ -31,8 +31,7 @@ describe("screen recording privacy with real rrweb", () => {
       },
       options,
     );
-    sentry.shouldScreenRecord = true;
-    document.body.appendChild(document.createElement("hr"));
+    requestScreenRecord({ id: "privacy-test", traceId: "trace", url: "" });
     await vi.waitFor(() => expect(send).toHaveBeenCalled());
     const payload = send.mock.calls[0]?.[0];
     if (

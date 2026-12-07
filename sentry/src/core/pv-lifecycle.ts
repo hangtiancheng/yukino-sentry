@@ -80,7 +80,7 @@ function createPageState(
 
 export function initPageView(): void {
   currentPage = createPageState(
-    getCurrentUrl(),
+    sanitizeUrl(getCurrentUrl()),
     globalThis.document?.referrer ?? "",
     "PageLoad",
   );
@@ -93,7 +93,7 @@ export function recordRoutePageView(
   name: string,
 ): void {
   const baseUrl = globalThis.location.href;
-  const normalizedTo = new URL(to, baseUrl).href;
+  const normalizedTo = sanitizeUrl(new URL(to, baseUrl).href);
   const normalizedFrom = new URL(from, baseUrl).href;
   if (currentPage?.url === normalizedTo) {
     return;

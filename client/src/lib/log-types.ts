@@ -5,10 +5,8 @@ export const deviceInfoSchema = z.object({
   browserVersion: z.string().catch(""),
   osName: z.string().catch("unknown"),
   osVersion: z.string().catch(""),
-  userAgent: z.string().catch(""),
   deviceType: z.string().catch("unknown"),
   deviceModel: z.string().catch("unknown"),
-  fingerprint: z.string().catch(""),
   language: z.string().catch(""),
   screenResolution: z.string().catch(""),
 });
@@ -77,7 +75,6 @@ export const eventPayloadSchema = z.looseObject({
   longTasks: z.array(longTaskSchema).optional().catch(undefined),
   from: z.string().optional().catch(undefined),
   to: z.string().optional().catch(undefined),
-  batchError: z.boolean().optional().catch(undefined),
   batchErrorLength: z.number().optional().catch(undefined),
   batchErrorLastHappenTime: z.number().optional().catch(undefined),
   stack: z.string().optional().catch(undefined),

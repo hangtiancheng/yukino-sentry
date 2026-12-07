@@ -1,4 +1,4 @@
-import { decodeReportBatch } from "../protocol.js";
+import { decodeReportBatch, MAX_REPORT_BYTES } from "../protocol.js";
 import { Buffer } from "node:buffer";
 import { join } from "node:path";
 import {
@@ -67,7 +67,7 @@ export function createMockMiddleware(
     }
     const chunks: Buffer[] = [];
     let bytes = 0;
-    const limit = 1024 * 1024;
+    const limit = MAX_REPORT_BYTES;
     req.on("data", (chunk) => {
       if (bytes > limit) return;
       if (typeof chunk !== "string" && !(chunk instanceof Uint8Array)) return;

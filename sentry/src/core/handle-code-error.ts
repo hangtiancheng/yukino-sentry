@@ -38,12 +38,16 @@ class BatchErrorManager {
     if (this.timeoutID) clearTimeout(this.timeoutID);
     this.timeoutID = undefined;
     if (this.cacheError.length === 0) return;
+    const queued = this.cacheError;
+    this.cacheError = [];
     const groups = new Map<string, ReportPayloadAll[]>();
-    for (const err of this.cacheError) {
+    for (const err of queued) {
       const key = JSON.stringify([
         err.type,
         err.name,
         err.message,
+        err.traceId,
+        err.pageUrl,
         "line" in err ? err.line : 0,
         "column" in err ? err.column : 0,
       ]);
@@ -54,7 +58,6 @@ class BatchErrorManager {
         groups.set(key, [err]);
       }
     }
-    this.cacheError = [];
     for (const items of groups.values()) {
       this.reportGroup(items);
     }
@@ -70,7 +73,6 @@ class BatchErrorManager {
     if (!sumItem) return;
     const batchErrorData: BatchErrorData = {
       ...sumItem,
-      batchError: true,
       batchErrorLength: items.length,
       batchErrorLastHappenTime: items.at(-1)?.timestamp ?? sumItem.timestamp,
     };
@@ -98,6 +100,7 @@ export function handleCodeError(err: ErrorEvent, type = EventType.Error): void {
     name: filename,
     message,
     status: Status.Error,
+    ...(globalThis.location ? { pageUrl: globalThis.location.href } : {}),
   };
   const stack = error instanceof Error && error.stack ? error.stack : undefined;
   const codeError: CodeError = {

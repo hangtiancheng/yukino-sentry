@@ -152,6 +152,27 @@ describe("DataReporter offline and retry behavior", () => {
     expect(retries()).toBe(8);
   });
 
+  it("rounds fractional backoff up so the retry timer cannot fire early", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0.001);
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
+    const reporter = new DataReporter();
+    try {
+      await reporter.send(createPayload(1), true);
+      await vi.advanceTimersByTimeAsync(750);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      reporter.dispose();
+    }
+  });
+
   it("does not retry when an in-flight request finishes after dispose", async () => {
     vi.useFakeTimers();
     vi.spyOn(Math, "random").mockReturnValue(1);

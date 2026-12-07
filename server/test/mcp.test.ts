@@ -34,7 +34,7 @@ const browser: ReportData = {
   id: "browser-checkout",
   type: EventType.Error,
   status: Status.Error,
-  name: "https://app.test/assets/checkout.min.js",
+  name: "https://app.test/assets/unmapped-entry.js",
   message: "Payment rejected",
   timestamp: now,
   traceId: "checkout-browser-trace",
@@ -44,7 +44,12 @@ const browser: ReportData = {
   userId: "unknown",
   visitorId: "unknown",
   anonymousId: "unknown",
-  payload: { line: 1, column: 1 },
+  payload: {
+    line: 1,
+    column: 1,
+    extra:
+      "Error: Payment rejected\n    at handle (https://app.test/assets/checkout.min.js:1:1)",
+  },
 };
 
 const node: ReportData = {
@@ -229,9 +234,26 @@ for (const [name, open] of transports) {
       assert(file);
       const raw = JSON.parse(await readFile(join(root, "logs", file), "utf8"));
       assert.equal(raw.batch.version, 1);
-      assert(raw.sourcemaps["0"].frames[0].resolved);
+      assert.equal(raw.sourcemaps["0"].frames[0].resolved, false);
+      assert(raw.sourcemaps["0"].frames[1].resolved);
     } finally {
       await client.close();
     }
   });
 }
+
+test("dashboard reads count a retried upload only once", async () => {
+  const retry = await fetch(new URL("/api/log", url), {
+    method: "POST",
+    body: encodeReportBatch([browser]),
+  });
+  assert.equal(retry.status, 204);
+  const response = await fetch(new URL("/api/logs/events", url));
+  assert.equal(response.status, 200);
+  const { count, events } = await response.json();
+  assert.equal(count, 2);
+  assert.deepEqual(
+    events.map((event: { id: string }) => event.id),
+    ["browser-checkout", "node-payment"],
+  );
+});

@@ -82,12 +82,7 @@
   --chart-4: #6151d1;
   --chart-5: #bd6819;
   --signal: #007b83;
-  --signal-surface: linear-gradient(
-    112deg,
-    #102c65 0%,
-    #104287 57%,
-    #106069 100%
-  );
+  --signal-surface: #12366c;
   --radius: 0.75rem;
   --sidebar: #fbfdff;
   --sidebar-foreground: #243954;
@@ -125,12 +120,7 @@
   --chart-4: #b09dff;
   --chart-5: #f6b26b;
   --signal: #54dbd5;
-  --signal-surface: linear-gradient(
-    112deg,
-    #11254f 0%,
-    #11366d 58%,
-    #0d4c56 100%
-  );
+  --signal-surface: #10264b;
   --sidebar: #0d192b;
   --sidebar-foreground: #c2d1e7;
   --sidebar-primary: #84aeff;
@@ -166,12 +156,7 @@
 }
 
 .workspace-mark {
-  @apply grid size-9.25 flex-none place-items-center rounded-[11px] text-white shadow-[0_5px_12px_#165dff35];
-  background-image: linear-gradient(
-    142deg,
-    var(--brand-blue) 15%,
-    #168dd2 100%
-  );
+  @apply grid size-9.25 flex-none place-items-center rounded-[11px] bg-(--brand-blue) text-white shadow-[0_5px_12px_#165dff35];
 }
 
 .workspace-brand-title {
@@ -298,21 +283,7 @@
 }
 
 .signal-hero {
-  @apply relative isolate grid min-h-55 grid-cols-[minmax(0,1fr)_minmax(245px,39%)] items-center gap-[clamp(20px,5vw,62px)] overflow-hidden rounded-[15px] border border-[#2589ed55] p-[clamp(20px,3vw,37px)] text-[#f2f7ff] max-[760px]:min-h-0 max-[760px]:grid-cols-1 max-[760px]:gap-4.5;
-  background-image: var(--signal-surface);
-}
-
-.signal-hero::before {
-  @apply absolute inset-0 -z-1 content-[''];
-  background-image:
-    linear-gradient(#b4d9ff12 1px, transparent 1px),
-    linear-gradient(90deg, #b4d9ff12 1px, transparent 1px),
-    radial-gradient(ellipse at 75% 100%, #16bac446, transparent 60%);
-  background-size:
-    29px 29px,
-    29px 29px,
-    auto;
-  mask-image: linear-gradient(95deg, transparent 19%, #000 75%);
+  @apply grid min-h-55 grid-cols-[minmax(0,1fr)_minmax(245px,39%)] items-center gap-[clamp(20px,5vw,62px)] overflow-hidden rounded-[15px] border border-[#2589ed55] bg-(--signal-surface) p-[clamp(20px,3vw,37px)] text-[#f2f7ff] max-[760px]:min-h-0 max-[760px]:grid-cols-1 max-[760px]:gap-4.5;
 }
 
 .signal-copy {

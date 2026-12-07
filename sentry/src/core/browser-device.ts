@@ -23,7 +23,6 @@ export function collectDeviceInfo(): DeviceInfo {
     browserVersion: res.browser.version ?? UNKNOWN,
     osName: res.os.name ?? UNKNOWN,
     osVersion: res.os.version ?? UNKNOWN,
-    userAgent: res.ua,
     deviceModel: res.device.model ?? UNKNOWN,
     deviceType: res.device.type ?? UNKNOWN,
     language: getLanguage(),

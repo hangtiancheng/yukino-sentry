@@ -4,6 +4,7 @@ import { record } from "@rrweb/record";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
 import { destroy, enablePlugin } from "@/index.js";
+import { requestScreenRecord } from "@/reporter/screen-record-trigger.js";
 import ExposurePlugin from "@/plugins/exposure/index.js";
 import ScreenRecordPlugin, {
   type ScreenRecordPrivacyOptions,
@@ -26,13 +27,6 @@ vi.mock("@rrweb/record", () => ({
   }),
 }));
 
-vi.mock("pako", () => ({
-  default: {
-    gzip: (value: string) => new TextEncoder().encode(value),
-    ungzip: (value: Uint8Array) => new TextDecoder().decode(value),
-  },
-}));
-
 describe("plugin public surface", () => {
   afterEach(() => {
     destroy();
@@ -45,19 +39,24 @@ describe("plugin public surface", () => {
   });
 
   it("destroys plugins registered through enablePlugin", () => {
+    const initPlugin = vi.fn();
     const destroyPlugin = vi.fn();
 
     class TestPlugin extends SentryPlugin {
-      init(): void {}
+      init(): void {
+        initPlugin();
+      }
 
       override destroy(): void {
         destroyPlugin();
       }
     }
 
-    enablePlugin(new TestPlugin());
+    const plugin = new TestPlugin();
+    enablePlugin(plugin, plugin);
     destroy();
 
+    expect(initPlugin).toHaveBeenCalledTimes(1);
     expect(destroyPlugin).toHaveBeenCalledTimes(1);
   });
 
@@ -136,15 +135,24 @@ describe("plugin public surface", () => {
 
     recordEmit?.({ timestamp: 1, type: 1 });
     recordEmit?.({ timestamp: 50, type: 2 });
-    sentry.shouldScreenRecord = true;
     recordEmit?.({ timestamp: 150, type: 3 }, true);
+    requestScreenRecord({
+      id: "browser-error",
+      traceId: "error-trace",
+      url: "http://localhost/crash",
+    });
     await Promise.resolve();
 
     const payload = findPayload(
       sendBeacon.mock.calls.flatMap(getPayloads),
       "ScreenRecord",
     );
-    expect(payload?.eventCount).toBe(2);
+    expect(payload).toMatchObject({
+      eventCount: 2,
+      triggerEventId: "browser-error",
+      traceId: "error-trace",
+      url: "http://localhost/crash",
+    });
     expect(await unzipScreenRecord(String(payload?.event))).toMatchObject([
       { timestamp: 50 },
       { timestamp: 150 },

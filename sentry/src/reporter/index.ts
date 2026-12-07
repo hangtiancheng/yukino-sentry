@@ -23,6 +23,8 @@ import {
   type ReportSnapshot,
 } from "./report-data.js";
 import { shouldQueuePayload } from "./send-preflight.js";
+import { requestScreenRecord } from "./screen-record-trigger.js";
+import { EventType } from "../types";
 import { unrefTimer } from "./timer.js";
 import {
   getBodyByteLength,
@@ -135,7 +137,7 @@ export class DataReporter implements DataReporterContract {
     this.timer = setTimeout(() => {
       this.timer = undefined;
       void this.startDrain();
-    }, delay);
+    }, Math.ceil(delay));
     unrefTimer(this.timer);
   }
 
@@ -235,7 +237,7 @@ export class DataReporter implements DataReporterContract {
           base * (0.75 + Math.random() * 0.25),
           result.delay ?? 0,
         );
-        this.retryAt = Date.now() + Math.min(delay, 2_147_483_647);
+        this.retryAt = Date.now() + Math.min(Math.ceil(delay), 2_147_483_647);
         this.persist();
         return;
       }
@@ -368,6 +370,12 @@ export class DataReporter implements DataReporterContract {
     const snapshot = this.snapshot(data);
     if (!snapshot) return;
     this.enqueue(snapshot);
+    if (
+      payload.type !== EventType.ScreenRecord &&
+      sentry.options.screenRecordEventTypes.includes(payload.type)
+    ) {
+      requestScreenRecord(snapshot.report);
+    }
 
     if (
       !this.online ||

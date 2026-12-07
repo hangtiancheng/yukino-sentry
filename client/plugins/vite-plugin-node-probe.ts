@@ -29,9 +29,14 @@ const probes = [
 ];
 
 export default function nodeProbe(collectorUrl: string): Plugin {
+  let cleanup: (() => void) | undefined;
   return {
     name: "yukino-sentry-node-probe",
     apply: "serve",
+    closeBundle() {
+      cleanup?.();
+      cleanup = undefined;
+    },
     configureServer(server) {
       let active = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -74,11 +79,11 @@ export default function nodeProbe(collectorUrl: string): Plugin {
       server.httpServer?.once("listening", () =>
         schedule(4500 + Math.random() * 3500),
       );
-      server.httpServer?.once("close", () => {
+      cleanup = () => {
         active = false;
         clearTimeout(timer);
         destroy();
-      });
+      };
 
       let lastManualProbe = 0;
       server.middlewares.use((request, response, next) => {

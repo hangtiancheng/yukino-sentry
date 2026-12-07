@@ -62,8 +62,10 @@ export function normalizeTelemetry(
         const fields: Record<string, unknown> = {};
         for (const key of ["name", "message", "stack", "cause", "errors"]) {
           const descriptor = Object.getOwnPropertyDescriptor(value, key);
-          if (descriptor && "value" in descriptor)
-            fields[key] = visit(descriptor.value, depth + 1);
+          if (descriptor && "value" in descriptor) {
+            const normalized = visit(descriptor.value, depth + 1);
+            if (normalized !== undefined) fields[key] = normalized;
+          }
         }
         return fields;
       }
@@ -78,7 +80,8 @@ export function normalizeTelemetry(
         entries++;
         remainingText -= key.length;
         if (remainingText < 0) break;
-        result[key] = visit(descriptor.value, depth + 1);
+        const normalized = visit(descriptor.value, depth + 1);
+        if (normalized !== undefined) result[key] = normalized;
       }
       return result;
     } catch {

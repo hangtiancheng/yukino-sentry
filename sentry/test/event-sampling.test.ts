@@ -7,6 +7,7 @@ import { DataReporter } from "@/reporter/index.js";
 import { encodeReportBatch } from "@/protocol.js";
 import { offlineKey, readReports } from "./report-payloads.js";
 import { runBeforeReportHook } from "@/reporter/report-data.js";
+import { onScreenRecord } from "@/reporter/screen-record-trigger.js";
 import { EventType, Status } from "@/types/index.js";
 import { getBaseData, sentry } from "@/utils/index.js";
 
@@ -18,7 +19,6 @@ describe("per-event sampling", () => {
     reporter = undefined;
     localStorage.clear();
     sentry.setOptions(DEFAULT_OPTIONS);
-    sentry.shouldScreenRecord = false;
     vi.restoreAllMocks();
   });
 
@@ -111,9 +111,15 @@ describe("per-event sampling", () => {
       dsn: "/api/log",
       eventSampleRates: { [EventType.Error]: 0 },
     });
-    await send(EventType.Error);
-    expect(beacon).not.toHaveBeenCalled();
-    expect(sentry.shouldScreenRecord).toBe(false);
+    const record = vi.fn();
+    const unsubscribe = onScreenRecord(record);
+    try {
+      await send(EventType.Error);
+      expect(beacon).not.toHaveBeenCalled();
+      expect(record).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+    }
   });
 
   it.each([-0.1, 1.1, NaN, Infinity])("rejects invalid rates (%s)", (rate) => {

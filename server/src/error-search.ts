@@ -205,7 +205,7 @@ function compareNewest(
   a: { timestamp: number; id: string },
   b: { timestamp: number; id: string },
 ): number {
-  return b.timestamp - a.timestamp || b.id.localeCompare(a.id);
+  return b.timestamp - a.timestamp || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 }
 
 export async function searchErrors(
@@ -217,7 +217,7 @@ export async function searchErrors(
   const words = input.query?.toLowerCase().split(/\s+/) ?? [];
   const sourceFile = input.sourceFile?.toLowerCase();
   const hits: StoredError[] = [];
-  for await (const event of iterateLogEvents()) {
+  for await (const event of iterateLogEvents(signal)) {
     signal?.throwIfAborted();
     const error = fromLog(event);
     if (
@@ -285,7 +285,7 @@ export async function getError(
   id: string,
   signal?: AbortSignal,
 ): Promise<z.output<typeof errorDetailOutput>> {
-  for await (const event of iterateLogEvents()) {
+  for await (const event of iterateLogEvents(signal)) {
     signal?.throwIfAborted();
     if (
       event &&
