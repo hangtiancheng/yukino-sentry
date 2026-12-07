@@ -17,6 +17,8 @@ const sources: { value: SourceFilter; label: string }[] = [
   { value: "node", label: "Node.js" },
 ];
 
+const allFilesLabel = "All log files";
+
 export function LogControls() {
   const {
     files,
@@ -30,9 +32,10 @@ export function LogControls() {
     refresh,
   } = useLogs();
   const fileItems = [
-    { value: "all", label: "All log files" },
+    { value: "all", label: allFilesLabel },
     ...files.map((file) => ({ value: file.name, label: file.name })),
   ];
+  const selectedName = selectedFile.slice(selectedFile.lastIndexOf("/") + 1);
   const refreshItems = REFRESH_CHOICES.map((choice) => ({ ...choice }));
 
   return (
@@ -49,7 +52,7 @@ export function LogControls() {
           </button>
         ))}
       </div>
-      <div className="log-toolbar-fields">
+      <div className="log-toolbar-fields max-[760px]:w-full">
         {lastUpdated && (
           <span className="log-update-time">
             Updated {formatClock(lastUpdated)}
@@ -66,17 +69,58 @@ export function LogControls() {
           <SelectTrigger
             size="sm"
             aria-label="Log file"
-            className="max-w-43 min-w-0 flex-1 sm:flex-none"
+            title={selectedFile === "all" ? undefined : selectedFile}
+            className="w-48 max-w-48 min-w-0 flex-1 min-[761px]:flex-none"
           >
-            <SelectValue className="truncate" />
+            <SelectValue className="min-w-0">
+              {selectedFile === "all" ? (
+                <span className="truncate">{allFilesLabel}</span>
+              ) : (
+                <>
+                  <span className="sr-only">{selectedFile}</span>
+                  <span
+                    aria-hidden="true"
+                    className="flex min-w-0 font-mono text-xs"
+                  >
+                    <span className="truncate">
+                      {selectedName.slice(0, -10)}
+                    </span>
+                    <span className="shrink-0">{selectedName.slice(-10)}</span>
+                  </span>
+                </>
+              )}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent
+            align="end"
+            alignItemWithTrigger={false}
+            className="w-112 max-w-[min(var(--available-width),calc(100dvw-1.5rem))] min-w-0"
+          >
             <SelectGroup>
-              {fileItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
+              <SelectItem value="all">{allFilesLabel}</SelectItem>
+              {files.map(({ name }) => {
+                const separator = name.lastIndexOf("/");
+                return (
+                  <SelectItem
+                    key={name}
+                    value={name}
+                    label={name}
+                    aria-label={name}
+                    className="py-1.5"
+                  >
+                    <span className="min-w-0 wrap-anywhere whitespace-normal">
+                      <span className="block font-mono text-xs/5">
+                        {name.slice(separator + 1)}
+                      </span>
+                      {separator >= 0 && (
+                        <span className="text-muted-foreground block text-[11px]">
+                          {name.slice(0, separator)}
+                        </span>
+                      )}
+                    </span>
+                  </SelectItem>
+                );
+              })}
             </SelectGroup>
           </SelectContent>
         </Select>
