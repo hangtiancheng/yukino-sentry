@@ -134,7 +134,7 @@ export class CodeBlockElement extends LitElement {
       <div className="shadow-card dark:bg-ink-950 h-full overflow-hidden rounded-2xl border border-[#dadce0] bg-[#f8f9fa] dark:border-white/10 dark:shadow-black/40">
         {this.chrome ? (
           <div className="flex items-center gap-2 border-b border-[#dadce0] bg-[#f1f3f4] px-4 py-3 dark:border-white/10 dark:bg-white/3">
-            <span className="size-3 shrink-0 rounded-full bg-[#ea4335]" />
+            <span className="bg-accent-500 size-3 shrink-0 rounded-full" />
             <span className="size-3 shrink-0 rounded-full bg-[#fbbc04]" />
             <span className="size-3 shrink-0 rounded-full bg-[#34a853]" />
             {this.filename ? (

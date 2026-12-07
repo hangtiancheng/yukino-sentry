@@ -41,7 +41,7 @@ export function Features() {
             delay={(index % 3) * 0.06}
             className={cn(feature.wide && "lg:col-span-2")}
           >
-            <SpotlightCard className="shadow-card h-full rounded-2xl border border-[#dadce0] bg-white p-6 sm:p-7 dark:border-white/10 dark:bg-[#1e1f20] dark:shadow-none">
+            <SpotlightCard className="shadow-card dark:bg-ink-900 h-full rounded-2xl border border-[#dadce0] bg-white p-6 sm:p-7 dark:border-white/10 dark:shadow-none">
               <div className="flex items-start justify-between gap-4">
                 <span
                   className={cn(

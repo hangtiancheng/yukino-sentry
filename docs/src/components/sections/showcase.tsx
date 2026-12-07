@@ -234,7 +234,7 @@ export class ShowcaseElement extends LitElement {
     const scene = SCENES[this.sceneIndex]!;
     const prompt = t(`showcase.scenes.${scene.id}.prompt` as MessageKey);
     return (
-      <div className="shadow-card overflow-hidden rounded-2xl border border-[#dadce0] bg-white dark:bg-[#1e1f20] dark:shadow-none">
+      <div className="shadow-card dark:bg-ink-900 overflow-hidden rounded-2xl border border-[#dadce0] bg-white dark:shadow-none">
         <div
           className={cn(
             "bg-brand-50/70 flex items-center gap-3 border-b px-4 py-3 dark:bg-white/2",
@@ -338,7 +338,7 @@ export class ShowcaseElement extends LitElement {
   private renderDashboardPanel() {
     const max = Math.max(...EVENT_BARS);
     return (
-      <div className="shadow-card overflow-hidden rounded-2xl border border-[#dadce0] bg-white dark:bg-[#1e1f20] dark:shadow-none">
+      <div className="shadow-card dark:bg-ink-900 overflow-hidden rounded-2xl border border-[#dadce0] bg-white dark:shadow-none">
         <div
           className={cn(
             "bg-brand-50/70 flex items-center gap-3 border-b px-4 py-3 dark:bg-white/2",
