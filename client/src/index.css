@@ -303,7 +303,7 @@
 }
 
 .signal-pane {
-  @apply min-w-0 rounded-[12px] border border-[#c2e3ff45] bg-[#081d4280] p-[13px];
+  @apply min-w-0 rounded-[12px] border border-[#c2e3ff45] bg-[#081d4280] p-3.25;
 }
 
 .signal-heading,
