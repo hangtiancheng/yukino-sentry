@@ -4,6 +4,7 @@ import {
   type PerformanceData,
   type PerformanceResourceTiming as ResourceTimingData,
 } from "../../types";
+import { resolveUrl, sanitizeUrl } from "../../utils/telemetry-url.js";
 import { getBaseData, noop, sentry } from "../../utils";
 import type { Cleanup } from "../../utils/decorate-prop.js";
 import { supportsPerformanceEntryType } from "./performance-observer-support.js";
@@ -26,7 +27,10 @@ function isResourceTiming(
 }
 
 export function isSdkReportUrl(url: string): boolean {
-  return sentry.options.dsn !== "" && url.includes(sentry.options.dsn);
+  return (
+    sentry.options.dsn !== "" &&
+    resolveUrl(url) === resolveUrl(sentry.options.dsn)
+  );
 }
 
 function shouldReportResource(entry: PerformanceResourceTiming): boolean {
@@ -40,7 +44,7 @@ function toResourceTiming(
   entry: PerformanceResourceTiming,
 ): ResourceTimingData {
   return {
-    name: entry.name,
+    name: sanitizeUrl(entry.name),
     initiatorType: entry.initiatorType,
     startTime: Math.round(entry.startTime),
     responseEnd: Math.round(entry.responseEnd),
@@ -59,9 +63,7 @@ export function createResourceTimingData(
     ...getBaseData(),
     type: EventType.Performance,
     name: "ResourceTiming",
-    message: resource.name,
     status: Status.OK,
-    value: resource.duration,
     extra: { resource },
   };
 }
@@ -81,32 +83,34 @@ export function getResourceList(): readonly ResourceTimingData[] {
     .map(toResourceTiming);
 }
 
-export function getInitialResourceListData(): PerformanceData {
+export function observeResourceTimings(onReport: ResourceReporter): Cleanup {
+  if (!supportsPerformanceEntryType("resource")) {
+    const initial = getResourceList();
+    if (initial.length) onReport(makeResourceList(initial));
+    return noop;
+  }
+  const observer = new globalThis.PerformanceObserver((entryList) => {
+    const resources = entryList
+      .getEntries()
+      .filter(isResourceTiming)
+      .filter(shouldReportResource)
+      .map(toResourceTiming);
+    const batchSize = 50;
+    for (let index = 0; index < resources.length; index += batchSize) {
+      onReport(makeResourceList(resources.slice(index, index + batchSize)));
+    }
+  });
+  observer.observe({ type: "resource", buffered: true });
+  return () => observer.disconnect();
+}
+
+function makeResourceList(
+  resources: readonly ResourceTimingData[],
+): PerformanceData {
   return {
     ...getBaseData(),
     name: "ResourceList",
     type: EventType.Performance,
-    status: Status.OK,
-    resourceList: getResourceList(),
-  };
-}
-
-export function observeResourceTimings(onReport: ResourceReporter): Cleanup {
-  if (!supportsPerformanceEntryType("resource")) {
-    return noop;
-  }
-  const observer = new globalThis.PerformanceObserver((entryList) => {
-    entryList
-      .getEntries()
-      .filter(isResourceTiming)
-      .filter(shouldReportResource)
-      .map(toResourceTiming)
-      .forEach((entry) => {
-        onReport(createResourceTimingData(entry));
-      });
-  });
-  observer.observe({ entryTypes: ["resource"], buffered: false });
-  return () => {
-    observer.disconnect();
+    resourceList: resources.slice(0, 50),
   };
 }

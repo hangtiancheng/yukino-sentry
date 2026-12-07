@@ -27,6 +27,7 @@ class Logger {
   private currentMonth = "";
   private currentDay = "";
   private currentSize = 0;
+  private rotation = 0;
   private currentSdkLogName: string | null = null;
 
   public init(): void {
@@ -77,14 +78,19 @@ class Logger {
       .toISOString()
       .replace(/[-:.]/g, "")
       .slice(0, 14);
-    const filename = `${logConfig.file_prefix}_${timestamp}.jsonl`;
+    const filename = `${logConfig.file_prefix}_${timestamp}_${this.rotation++}.jsonl`;
     const filepath = join(monthDir, filename);
 
     if (this.logFile) {
-      this.logFile.close();
+      this.logFile.end();
     }
 
-    this.logFile = createWriteStream(filepath, { flags: "a" });
+    const stream = createWriteStream(filepath, { flags: "a" });
+    stream.on("error", (error) => {
+      if (this.logFile === stream) this.logFile = null;
+      this.errorLogger?.error({ err: error }, "SDK log stream failed");
+    });
+    this.logFile = stream;
     this.currentSdkLogName = `${this.currentMonth}/${filename}`;
     try {
       this.currentSize = statSync(filepath).size;
@@ -126,14 +132,19 @@ class Logger {
     this.openSdkLogFile();
   }
 
-  public writeSdkLog(data: Buffer | string): void {
+  public async writeSdkLog(data: string): Promise<void> {
     this.rotateIfNeeded();
-
-    if (this.logFile) {
-      const content = Buffer.isBuffer(data) ? data.toString("utf-8") : data;
-      this.logFile.write(content + "\n");
-      this.currentSize += content.length + 1;
-    }
+    if (!this.logFile) this.openSdkLogFile();
+    const stream = this.logFile;
+    if (!stream) throw new Error("SDK log stream is unavailable");
+    const content = data + "\n";
+    this.currentSize += Buffer.byteLength(content);
+    await new Promise<void>((resolve, reject) => {
+      stream.write(content, (error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
   }
 
   public getInfoLogger(): pino.Logger | null {
@@ -150,7 +161,7 @@ class Logger {
 
   public close(): void {
     if (this.logFile) {
-      this.logFile.close();
+      this.logFile.end();
       this.logFile = null;
     }
     this.currentSdkLogName = null;

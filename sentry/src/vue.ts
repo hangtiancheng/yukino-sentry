@@ -15,7 +15,7 @@ export const vuePlugin: Plugin = (app, options: InitOptions) => {
       type: EventType.Vue,
       error: err,
       context: {
-        vueInstance,
+        component: vueInstance?.$options.name,
         info,
       },
     });

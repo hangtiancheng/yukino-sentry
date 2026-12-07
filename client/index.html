@@ -1,6 +1,6 @@
 <!doctype html>
 
-<html lang="zh-CN" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -36,7 +36,16 @@
       sizes="180x180"
       href="/apple-touch-icon-180x180.png"
     />
-    <script src="/theme-icon.js"></script>
+    <script>
+      try {
+        const saved = localStorage.getItem("dashboard-theme");
+        const dark = saved
+          ? saved === "dark"
+          : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+      } catch {}
+    </script>
+    <script src="/theme-icon.js" data-theme-key="dashboard-theme"></script>
   </head>
   <body>
     <div id="root"></div>

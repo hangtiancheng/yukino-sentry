@@ -1,3 +1,5 @@
+import { flush } from "@/index.js";
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
@@ -94,7 +96,7 @@ describe("performance plugin parity", () => {
   });
 
   it("reports navigation timing and filtered resources after late init", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -102,9 +104,14 @@ describe("performance plugin parity", () => {
     });
     installReadyState("complete");
     installPerformanceEntries();
+    Object.defineProperty(globalThis, "PerformanceObserver", {
+      configurable: true,
+      value: undefined,
+    });
 
     new PerformancePlugin().init();
     await Promise.resolve();
+    await flush();
 
     const payloads = sendBeacon.mock.calls.flatMap(getPayloads);
     const navigation = findPayload(payloads, "NavigationTiming");

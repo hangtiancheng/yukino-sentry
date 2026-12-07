@@ -46,6 +46,7 @@ export const DEFAULT_OPTIONS: Options = {
   screenRecordDurationMs: 3000,
   repeatCodeError: false,
   enableHttpPerformance: false,
+  captureHttpResponseBody: false,
   ignoreErrors: [],
   excludeAPIs: [],
   cacheMaxLength: 10,

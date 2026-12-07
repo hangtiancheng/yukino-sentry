@@ -151,11 +151,9 @@ export async function listLogFiles(): Promise<LogFileInfo[]> {
   return files.sort((a, b) => b.mtime - a.mtime);
 }
 
-const timestampedSchema = z.looseObject({ timestamp: z.number().catch(0) });
-
 function timestampOf(value: unknown): number {
-  const parsed = timestampedSchema.safeParse(value);
-  return parsed.success ? parsed.data.timestamp : 0;
+  if (!value || typeof value !== "object" || !("timestamp" in value)) return 0;
+  return typeof value.timestamp === "number" ? value.timestamp : 0;
 }
 
 function statRequestedFiles(
@@ -190,6 +188,12 @@ export function computeEventsEtag(file: string): string | null {
   );
   const hash = createHash("sha1").update(parts.join("|")).digest("hex");
   return `"${hash}"`;
+}
+
+export async function* iterateLogEvents(): AsyncGenerator<unknown> {
+  for (const entry of listLogFileStats()) {
+    yield* (await loadParsedFile(entry)).events;
+  }
 }
 
 export async function readEvents(

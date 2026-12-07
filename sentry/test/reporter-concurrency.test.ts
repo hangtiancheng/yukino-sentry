@@ -1,3 +1,4 @@
+import { offlineKey } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
@@ -11,7 +12,6 @@ function createPayload(index: number): ReportPayloadAll {
     traceId: "trace-payload",
     type: EventType.Custom,
     name: "CustomEvent",
-    time: "2026-01-01T00:00:00.000Z",
     timestamp: index,
     message: "custom event",
     status: Status.OK,
@@ -42,7 +42,6 @@ describe("DataReporter concurrent flush behavior", () => {
 
   it("serializes flushes while a slow transport is in flight", async () => {
     vi.useFakeTimers();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
     const first = createDeferredResponse();
     const second = createDeferredResponse();
     const fetch = vi
@@ -62,17 +61,16 @@ describe("DataReporter concurrent flush behavior", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     first.resolve(new Response(null, { status: 204 }));
-    await firstSend;
     await vi.advanceTimersByTimeAsync(100);
 
     expect(fetch).toHaveBeenCalledTimes(2);
     second.resolve(new Response(null, { status: 204 }));
+    await firstSend;
     await vi.runAllTimersAsync();
   });
 
   it("requeues a failed in-flight batch into offline cache", async () => {
     vi.useFakeTimers();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response(null, { status: 500 }))),
@@ -86,13 +84,12 @@ describe("DataReporter concurrent flush behavior", () => {
     const reporter = new DataReporter();
     await reporter.send(createPayload(1), true);
 
-    const cache = localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey);
+    const cache = localStorage.getItem(offlineKey());
     expect(cache).toContain("payload-1");
   });
 
   it("keeps queued events when a slow in-flight batch fails", async () => {
     vi.useFakeTimers();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
     const first = createDeferredResponse();
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(first.promise));
     sentry.setOptions({
@@ -108,7 +105,7 @@ describe("DataReporter concurrent flush behavior", () => {
     first.resolve(new Response(null, { status: 500 }));
     await firstSend;
 
-    const cache = localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey);
+    const cache = localStorage.getItem(offlineKey());
     expect(cache).toContain("payload-1");
     expect(cache).toContain("payload-2");
   });
@@ -116,7 +113,6 @@ describe("DataReporter concurrent flush behavior", () => {
   it("does not call afterSend for failed requeued batches", async () => {
     vi.useFakeTimers();
     const afterSend = vi.fn();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))),

@@ -8,6 +8,7 @@ import {
 } from "../types";
 import { event2breadcrumb, getBaseData, isIgnoredError } from "../utils";
 import { UNKNOWN } from "../constants";
+import { sanitizeUrl } from "../utils/telemetry-url.js";
 import reporter from "../reporter";
 import breadcrumb from "./breadcrumb.js";
 import { reportOncePerError } from "./error-dedup.js";
@@ -18,8 +19,11 @@ class BatchErrorManager {
 
   public push(error: ReportPayloadAll): void {
     this.cacheError.push(error);
-    if (this.timeoutID) clearTimeout(this.timeoutID);
-    this.timeoutID = setTimeout(() => this.flush(), 2000);
+    if (this.cacheError.length >= 100) {
+      this.flush();
+    } else {
+      this.timeoutID ??= setTimeout(() => this.flush(), 2000);
+    }
   }
 
   public destroy(): void {
@@ -36,7 +40,13 @@ class BatchErrorManager {
     if (this.cacheError.length === 0) return;
     const groups = new Map<string, ReportPayloadAll[]>();
     for (const err of this.cacheError) {
-      const key = `${err.type}-${err.name}-${err.message}`;
+      const key = JSON.stringify([
+        err.type,
+        err.name,
+        err.message,
+        "line" in err ? err.line : 0,
+        "column" in err ? err.column : 0,
+      ]);
       const group = groups.get(key);
       if (group) {
         group.push(err);
@@ -78,12 +88,13 @@ export function flushBatchErrors(): void {
   batchErrorManager.flush();
 }
 
-export function handleCodeError(err: ErrorEvent): void {
-  const { filename, colno: column, lineno: line, message, error } = err;
+export function handleCodeError(err: ErrorEvent, type = EventType.Error): void {
+  const { colno: column, lineno: line, message, error } = err;
+  const filename = sanitizeUrl(err.filename);
   if (isIgnoredError(message)) return;
   const data: ReportPayload = {
     ...getBaseData(),
-    type: EventType.Error,
+    type,
     name: filename,
     message,
     status: Status.Error,
@@ -95,15 +106,12 @@ export function handleCodeError(err: ErrorEvent): void {
     line,
     ...(stack ? { extra: stack } : {}),
   };
-  breadcrumb.push({ ...data, userAction: event2breadcrumb(EventType.Error) });
+  breadcrumb.push({ ...data, userAction: event2breadcrumb(type) });
   if (!filename || filename === UNKNOWN) {
     batchErrorManager.push(codeError);
     return;
   }
-  reportOncePerError(
-    `${EventType.Error}-${message}-${filename}-${line}-${column}`,
-    () => {
-      batchErrorManager.push(codeError);
-    },
-  );
+  reportOncePerError(`${type}-${message}-${filename}-${line}-${column}`, () => {
+    batchErrorManager.push(codeError);
+  });
 }

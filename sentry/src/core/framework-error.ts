@@ -1,3 +1,5 @@
+import { describeTelemetry } from "../utils/normalize.js";
+import { isIgnoredError } from "../utils/index.js";
 import reporter from "../reporter/index.js";
 import { EventType, Status } from "../types/index.js";
 import { getBaseData } from "../utils/index.js";
@@ -25,11 +27,7 @@ function getErrorMessage(error: unknown): string {
   if (typeof error === "string") return error;
   if (error === null) return "null";
   if (error === undefined) return "undefined";
-  try {
-    return JSON.stringify(error);
-  } catch {
-    return String(error);
-  }
+  return describeTelemetry(error);
 }
 
 function getErrorStack(error: unknown): string | undefined {
@@ -42,14 +40,15 @@ function getErrorStack(error: unknown): string | undefined {
 }
 
 export function reportFrameworkError(input: FrameworkErrorInput): void {
+  const message = getErrorMessage(input.error);
+  if (isIgnoredError(message)) return;
   reporter.send({
     ...getBaseData(),
     type: input.type,
     name: getErrorName(input.error),
-    message: getErrorMessage(input.error),
+    message,
     status: Status.Error,
     extra: {
-      error: input.error,
       stack: getErrorStack(input.error),
       context: input.context,
     },

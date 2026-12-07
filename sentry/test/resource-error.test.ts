@@ -1,3 +1,4 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
@@ -6,12 +7,8 @@ import { EventType, Status } from "@/types/index.js";
 import { isIExtendedErrorEvent, sentry } from "@/utils/index.js";
 import { getPayloads, isRecord } from "./report-payloads.js";
 
-function initForCapture(): ReturnType<
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  typeof vi.spyOn<Navigator, "sendBeacon">
-> {
-  const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+function initForCapture(): ReturnType<typeof captureReports> {
+  const sendBeacon = captureReports();
   init({ dsn: "/api/log", cacheMaxLength: 1 });
   return sendBeacon;
 }
@@ -25,7 +22,7 @@ async function flushReports(): Promise<void> {
 function findResourcePayload(
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore
-  sendBeacon: ReturnType<typeof vi.spyOn<Navigator, "sendBeacon">>,
+  sendBeacon: ReturnType<typeof captureReports>,
 ): Readonly<Record<string, unknown>> | null {
   const payloads = sendBeacon.mock.calls.flatMap(getPayloads);
   for (const payload of payloads) {

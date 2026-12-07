@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readReports } from "./report-payloads.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -11,18 +12,6 @@ type FetchMock = Mock<
   [input: RequestInfo | URL, init?: RequestInit | undefined],
   Promise<Response>
 >;
-
-interface ReportRecord {
-  projectId: string;
-  userId: string;
-  url: string;
-  payload: {
-    type: string;
-    message: string;
-    statusCode?: number;
-    api?: string;
-  };
-}
 
 function okResponse(): Response {
   return new Response(null, { status: 200 });
@@ -203,10 +192,10 @@ describe("node reporting", () => {
     vi.restoreAllMocks();
   });
 
-  function firstReportBody(): ReportRecord[] {
+  function firstReportBody() {
     const call = fetchCalls.find(([url]) => url === DSN);
     const body = call?.[1]?.body;
-    return JSON.parse(typeof body === "string" ? body : "[]");
+    return readReports(body);
   }
 
   it("delivers manual error reports via fetch on flush", async () => {
@@ -221,8 +210,8 @@ describe("node reporting", () => {
     expect(body[0]?.projectId).toBe("node-svc");
     expect(body[0]?.userId).toBe("u-node");
     expect(body[0]?.url).toBe("");
-    expect(body[0]?.payload.type).toBe(nodeSdk.EventType.Error);
-    expect(body[0]?.payload.message).toBe("manual-boom");
+    expect(body[0]?.type).toBe(nodeSdk.EventType.Error);
+    expect(body[0]?.message).toBe("manual-boom");
   });
 
   it("delivers custom events and performance traces", async () => {
@@ -237,7 +226,7 @@ describe("node reporting", () => {
 
     const body = firstReportBody();
     expect(body).toHaveLength(2);
-    const types = body.map((item) => item.payload.type);
+    const types = body.map((item) => item.type);
     expect(types).toContain(nodeSdk.EventType.Custom);
     expect(types).toContain(nodeSdk.EventType.Performance);
   });
@@ -253,7 +242,7 @@ describe("node reporting", () => {
     });
     const body = firstReportBody();
     expect(body).toHaveLength(1);
-    expect(body[0]?.payload.message).toBe("crash-boom");
+    expect(body[0]?.message).toBe("crash-boom");
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("shutting down"),
       expect.any(Error),
@@ -284,7 +273,7 @@ describe("node reporting", () => {
     await nodeSdk.flush();
     const body = firstReportBody();
     expect(body).toHaveLength(1);
-    expect(body[0]?.payload.message).toBe("warn-boom");
+    expect(body[0]?.message).toBe("warn-boom");
     expect(exitCode).toBeUndefined();
   });
 
@@ -329,7 +318,7 @@ describe("node reporting", () => {
       expect(fetchMock).toHaveBeenCalledWith(DSN, expect.anything());
     });
     const body = firstReportBody();
-    expect(body[0]?.payload.type).toBe(nodeSdk.EventType.Fetch);
+    expect(body[0]?.type).toBe(nodeSdk.EventType.Fetch);
     expect(body[0]?.payload.statusCode).toBe(500);
     expect(body[0]?.payload.api).toBe("http://127.0.0.1:65535/downstream");
   });
@@ -375,7 +364,7 @@ describe("node reporting", () => {
     await flushing;
     expect(fetchCalls).toHaveLength(3);
     const reports = fetchCalls.flatMap(([, options]) =>
-      JSON.parse(String(options?.body)),
+      readReports(options?.body),
     );
     expect(reports.map((item) => item.name)).toEqual([
       "job-0",
@@ -452,7 +441,7 @@ describe("node reporting", () => {
     }
     await nodeSdk.flush();
     expect(firstReportBody()).toHaveLength(5);
-    expect(firstReportBody().map((item) => item.payload.message)).toEqual([
+    expect(firstReportBody().map((item) => item.message)).toEqual([
       "undefined",
       "null",
       "Symbol(rejected)",
@@ -466,7 +455,9 @@ describe("node reporting", () => {
     emitUncaughtExceptionHidden(new Error("nonfatal-1"));
     emitUncaughtExceptionHidden(new Error("nonfatal-2"));
     await nodeSdk.flush();
-    expect(firstReportBody()).toHaveLength(2);
+    expect(
+      fetchCalls.flatMap(([, init]) => readReports(init?.body)),
+    ).toHaveLength(2);
     expect(exitCode).toBeUndefined();
   });
 
@@ -506,7 +497,7 @@ describe("node reporting", () => {
     release();
     await nodeSdk.flush();
     expect(hook).toHaveBeenCalledTimes(1);
-    expect(firstReportBody().map((item) => item.payload.message)).toEqual([
+    expect(firstReportBody().map((item) => item.message)).toEqual([
       "new-lifecycle",
     ]);
   });
@@ -536,7 +527,7 @@ describe("node reporting", () => {
     expect(exitCode).toBeUndefined();
   });
 
-  it("serializes shared context independently in every report", async () => {
+  it("associates reports with one Node.js runtime context", async () => {
     nodeSdk.init({ dsn: DSN });
     const extra = { job: "shared" };
     nodeSdk.traceCustomEvent({ name: "first", message: "first", extra });
@@ -544,11 +535,11 @@ describe("node reporting", () => {
     await nodeSdk.flush();
     expect(firstReportBody()).toEqual([
       expect.objectContaining({
-        deviceInfo: expect.any(Object),
+        runtime: expect.objectContaining({ name: "node" }),
         payload: expect.objectContaining({ extra }),
       }),
       expect.objectContaining({
-        deviceInfo: expect.any(Object),
+        runtime: expect.objectContaining({ name: "node" }),
         payload: expect.objectContaining({ extra }),
       }),
     ]);

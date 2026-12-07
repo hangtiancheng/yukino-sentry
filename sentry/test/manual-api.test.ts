@@ -1,3 +1,6 @@
+import { encodeReportBatch } from "@/protocol.js";
+import { runBeforeReportHook } from "@/reporter/report-data.js";
+import { captureReports, offlineKey } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
@@ -33,7 +36,7 @@ describe("manual public APIs", () => {
   });
 
   it("reports manual custom, page view, and performance events", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -44,12 +47,13 @@ describe("manual public APIs", () => {
     tracePageView({ name: "pv", message: "/home" });
     tracePerformance({ name: "api", message: "/api", value: 100 });
 
+    await flush();
     expect(sendBeacon).toHaveBeenCalledTimes(3);
   });
 
   it("registers runtime report hooks", async () => {
     const afterSendHook = vi.fn();
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -61,44 +65,32 @@ describe("manual public APIs", () => {
     afterSend(afterSendHook);
     traceCustomEvent({ name: "custom", message: "custom message" });
 
+    await flush();
     expect(sendBeacon.mock.calls[0]?.[1]).toContain("renamed");
     expect(afterSendHook).toHaveBeenCalledTimes(1);
   });
 
   it("flushes stored offline reports through flushOfflineCache", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
-    const payload = {
+    const report = await runBeforeReportHook({
       ...getBaseData(),
       type: EventType.Custom,
       name: "offline",
       message: "offline",
-    };
-    localStorage.setItem(
-      DEFAULT_OPTIONS.offlineCacheKey,
-      JSON.stringify([
-        {
-          ...payload,
-          url: location.href,
-          userId: "unknown",
-          anonymousId: "unknown",
-          visitorId: "unknown",
-          projectId: "unknown",
-          sdkVersion: "1.0.2",
-          deviceInfo: sentry.deviceInfo,
-          payload,
-        },
-      ]),
-    );
+      extra: {},
+    });
+    if (!report) throw new Error("Expected an offline report");
+    localStorage.setItem(offlineKey(), encodeReportBatch([report]));
 
     await flushOfflineCache();
 
     expect(sendBeacon).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey)).toBeNull();
+    expect(localStorage.getItem(offlineKey())).toBeNull();
   });
 
   it("flush includes code errors still in the debounce buffer", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
     traceError(new ErrorEvent("error", { message: "buffered-code-error" }));
     expect(sendBeacon).not.toHaveBeenCalled();

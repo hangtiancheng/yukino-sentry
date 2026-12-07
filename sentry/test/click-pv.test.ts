@@ -1,14 +1,12 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
-import { destroy, init } from "@/index.js";
+import { destroy, flush, init } from "@/index.js";
 import { EventType } from "@/types/index.js";
 import { sentry } from "@/utils/index.js";
 
-function getSentPayload(call: readonly unknown[]) {
-  const body = typeof call[1] === "string" ? call[1] : "[]";
-  return JSON.parse(body)[0]?.payload;
-}
+import { getPayloads } from "./report-payloads.js";
 
 describe("declarative click and page view dwell tracking", () => {
   afterEach(() => {
@@ -16,11 +14,12 @@ describe("declarative click and page view dwell tracking", () => {
     document.body.innerHTML = "";
     vi.restoreAllMocks();
     vi.useRealTimers();
+    vi.restoreAllMocks();
     sentry.setOptions(DEFAULT_OPTIONS);
   });
 
   it("reports @yukino.js/sentry declarative click metadata", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     document.body.innerHTML = `
       <section yukino-sentry-view="profile-card" yukino-sentry-src="home">
         <button yukino-sentry-ev="save-profile" yukino-sentry-msg="Save profile">
@@ -39,6 +38,7 @@ describe("declarative click and page view dwell tracking", () => {
       enableWhiteScreen: false,
       enableXhr: false,
     });
+    await flush();
     sendBeacon.mockClear();
 
     document
@@ -46,23 +46,21 @@ describe("declarative click and page view dwell tracking", () => {
       ?.dispatchEvent(
         new MouseEvent("click", { bubbles: true, composed: true }),
       );
-    await Promise.resolve();
+    await flush();
 
-    const payload = getSentPayload(sendBeacon.mock.calls[0] ?? []);
+    const payload = getPayloads(sendBeacon.mock.calls[0] ?? [])[0];
     expect(payload).toMatchObject({
       type: EventType.Click,
       name: "save-profile",
       message: "Save profile",
       extra: {
-        ev: "save-profile",
-        msg: "Save profile",
         params: {},
       },
     });
   });
 
   it("reports container params when the clicked child has no track attrs", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     document.body.innerHTML = `
       <section yukino-sentry-view="card" yukino-sentry-area="hero">
         <span>Open</span>
@@ -79,6 +77,7 @@ describe("declarative click and page view dwell tracking", () => {
       enableWhiteScreen: false,
       enableXhr: false,
     });
+    await flush();
     sendBeacon.mockClear();
 
     document
@@ -86,12 +85,12 @@ describe("declarative click and page view dwell tracking", () => {
       ?.dispatchEvent(
         new MouseEvent("click", { bubbles: true, composed: true }),
       );
-    await Promise.resolve();
+    await flush();
 
-    const payload = getSentPayload(sendBeacon.mock.calls[0] ?? []);
+    const payload = getPayloads(sendBeacon.mock.calls[0] ?? [])[0];
     expect(payload).toMatchObject({
+      name: "card",
       extra: {
-        ev: "card",
         params: { area: "hero" },
       },
     });
@@ -99,7 +98,8 @@ describe("declarative click and page view dwell tracking", () => {
 
   it("reports previous page dwell before route page view", async () => {
     vi.useFakeTimers();
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+    const sendBeacon = captureReports();
     init({
       dsn: "/api/log",
       cacheMaxLength: 1,
@@ -111,13 +111,14 @@ describe("declarative click and page view dwell tracking", () => {
       enableWhiteScreen: false,
       enableXhr: false,
     });
+    await flush();
     sendBeacon.mockClear();
 
     vi.advanceTimersByTime(101);
     history.pushState({}, "", "/next");
-    await Promise.resolve();
+    await flush();
 
-    const payloads = sendBeacon.mock.calls.map(getSentPayload);
+    const payloads = sendBeacon.mock.calls.flatMap(getPayloads);
     expect(payloads[0]).toMatchObject({
       type: EventType.PV,
       name: "PageDwell",
@@ -126,7 +127,7 @@ describe("declarative click and page view dwell tracking", () => {
     expect(payloads[1]).toMatchObject({
       type: EventType.PV,
       name: "HistoryChange",
-      message: "http://localhost:3000/next",
+      url: "http://localhost:3000/next",
     });
   });
 });

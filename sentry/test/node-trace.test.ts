@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readReports } from "./report-payloads.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -21,17 +22,6 @@ type FetchMock = Mock<
   [input: RequestInfo | URL, init?: RequestInit | undefined],
   Promise<Response>
 >;
-
-interface ReportRecord {
-  traceId: string;
-  payload: {
-    type: string;
-    message: string;
-    traceId: string;
-    spanId?: string;
-    api?: string;
-  };
-}
 
 describe("continueTrace context", () => {
   it("inherits the trace id and issues a fresh span", () => {
@@ -79,10 +69,10 @@ describe("node trace reporting", () => {
     return new Response(null, { status: 200 });
   }
 
-  function firstReportBody(): ReportRecord[] {
+  function firstReportBody() {
     const call = fetchCalls.find(([url]) => url === DSN);
     const body = call?.[1]?.body;
-    return JSON.parse(typeof body === "string" ? body : "[]");
+    return readReports(body);
   }
 
   beforeEach(() => {
@@ -112,7 +102,7 @@ describe("node trace reporting", () => {
     const body = firstReportBody();
     expect(body).toHaveLength(1);
     expect(body[0]?.traceId).toBe(INCOMING_TRACE_ID);
-    expect(body[0]?.payload.traceId).toBe(INCOMING_TRACE_ID);
+    expect(body[0]?.payload).not.toHaveProperty("traceId");
   });
 
   it("gives standalone events fresh trace ids", async () => {

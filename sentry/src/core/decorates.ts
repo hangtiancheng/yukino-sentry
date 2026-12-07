@@ -1,3 +1,4 @@
+import { describeTelemetry } from "../utils/normalize.js";
 import { EventType } from "../types";
 import { throttle, sentry, decorateProp, getBaseData, noop } from "../utils";
 import type { Cleanup } from "../utils/decorate-prop.js";
@@ -52,11 +53,7 @@ function pubClick(): Cleanup {
 function stringifyConsoleArg(arg: unknown): string {
   if (typeof arg === "string") return arg;
   if (arg instanceof Error) return arg.message;
-  try {
-    return JSON.stringify(arg) ?? String(arg);
-  } catch {
-    return String(arg);
-  }
+  return describeTelemetry(arg);
 }
 
 function pubError(): Cleanup {
@@ -79,7 +76,11 @@ function pubError(): Cleanup {
             type: EventType.Error,
             extra:
               args.find((arg) => arg instanceof Error) ??
-              args.map(stringifyConsoleArg).join(" "),
+              args
+                .slice(0, 10)
+                .map(stringifyConsoleArg)
+                .join(" ")
+                .slice(0, 8192),
           });
         } finally {
           isPublishingConsoleError = false;

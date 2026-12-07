@@ -4,6 +4,7 @@ import cors from "@koa/cors";
 import Koa from "koa";
 import { cfg } from "./config.js";
 import { logger } from "./logger.js";
+import { registerMcp } from "./mcp.js";
 import { registerRoutes } from "./routes.js";
 import { initLogCache, destroyLogCache } from "./log-reader.js";
 import { initSourcemap, destroySourcemap } from "./source-map.js";
@@ -45,6 +46,7 @@ async function startup() {
     );
   }
 
+  const closeMcp = registerMcp(app);
   const allowedOrigins = cfg.getConfig().server.allowed_origins;
   app.use(
     cors({
@@ -61,6 +63,7 @@ async function startup() {
       },
       allowMethods: ["POST", "OPTIONS", "GET", "HEAD"],
       allowHeaders: ["Content-Type", "Authorization"],
+      exposeHeaders: ["Retry-After"],
     }),
   );
 
@@ -68,6 +71,7 @@ async function startup() {
 
   const port = cfg.getConfig().server.port;
   let server: ReturnType<typeof app.listen>;
+  let closing = false;
   try {
     server = app.listen(port, "0.0.0.0", () => {
       console.log(`Server is running on http://localhost:${port}`);
@@ -94,14 +98,18 @@ async function startup() {
   });
 
   async function shutdown() {
+    if (closing) return;
+    closing = true;
     if (infoLogger) {
       infoLogger.info("Shutting down...");
     }
 
-    if (server) {
-      server.close();
-    }
-
+    const closed = new Promise<void>((resolve) => {
+      if (server) server.close(() => resolve());
+      else resolve();
+    });
+    await closeMcp();
+    await closed;
     destroyLogCache();
     destroySourcemap();
     logger.close();

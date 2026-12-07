@@ -20,7 +20,7 @@ Guide for `@yukino.js/sentry` version `0.0.3`. Check `sentry/package.json` for t
 
 ## Package Exports
 
-Seven entry points, each published as ESM, CJS, and TypeScript declarations (`sentry/package.json` `exports`):
+Eight entry points, each published as ESM, CJS, and TypeScript declarations (`sentry/package.json` `exports`):
 
 | Subpath                     | Purpose                                                                                                            |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -31,6 +31,7 @@ Seven entry points, each published as ESM, CJS, and TypeScript declarations (`se
 | `@yukino.js/sentry/vue`     | Vue 3 plugin `vuePlugin`                                                                                           |
 | `@yukino.js/sentry/vite`    | Vite dev-server mock plugin with source map resolution (`sentryPlugin`)                                            |
 | `@yukino.js/sentry/webpack` | Webpack dev-server mock plugin (`sentryPlugin` / `SentryWebpackPlugin` / `sentryMiddleware`)                       |
+| `@yukino.js/sentry/protocol` | Versioned telemetry encoder and decoder |
 
 Both `@yukino.js/sentry` and `@yukino.js/sentry/node` re-export `sentry/src/types`. This includes `EventType`, `Status`, `BreadcrumbType`, the abstract `SentryPlugin` class, the hook types (`BeforeSendHook`, `BeforeSendBatchHook`, `AfterSendHook`, `BeforeBreadcrumbHook`), and shared types such as `Options`, `ReportData`, `ReportPayload`, `ReportPayloadAll`, `BreadcrumbItem`, and `TraceContext`. Use `ReportPayload` for the common payload fields and `ReportPayloadAll` for the union of event payload types. The browser entry also exports `init`, `destroy`, `isInitialized`, `enablePlugin`, `setUserId`, `setVisitorId`, `getIdentity`, `beforeSend`, `beforeSendBatch`, `afterSend`, `flush`, `flushOfflineCache`, `traceError`, `tracePerformance`, `traceCustomEvent`, `tracePageView`, `reportFrameworkError`, `getTraceContext`, and the `InitOptions` type.
 
@@ -95,7 +96,7 @@ The event bus isolates handler exceptions: one throwing handler does not stop th
 | `enableHistory`             | `boolean`              | `true`                                              | Capture history (pushState/replaceState/popstate) navigation.   |
 | `enableWhiteScreen`         | `boolean`              | `true`                                              | Enable white-screen detection.                                  |
 | `enableFingerprint`         | `boolean`              | `false`                                             | Enable FingerprintJS anonymous visitor identity.                |
-| `enableHttpPerformance`     | `boolean`              | `false`                                             | Report successful HTTP requests as performance events.          |
+| `enableHttpPerformance`     | `boolean`              | `false`                                             | Report successful Fetch and XHR requests.          |
 | `repeatCodeError`           | `boolean`              | `false`                                             | Report duplicate errors (deduplication is on by default).       |
 | `debug`                     | `boolean`              | `false`                                             | Enable SDK debug logging in the browser console.                |
 | `anonymousId`               | `string`               | `"unknown"`                                         | SDK-generated anonymous visitor id.                             |
@@ -111,7 +112,7 @@ The event bus isolates handler exceptions: one throwing handler does not stop th
 | `cacheMaxLength`            | `number`               | `10`                                                | Maximum batch size before flush.                                |
 | `cacheWaitingTime`          | `number`               | `2000`                                              | Batch wait time in milliseconds.                                |
 | `maxQueueLength`            | `number`               | `200`                                               | Maximum queued events while offline or retrying.                |
-| `retryIntervalMilliseconds` | `number`               | `60000`                                             | Upper bound of the server-recovery probe backoff.               |
+| `retryIntervalMilliseconds` | `number`               | `60000`                                             | Maximum automatic delivery backoff.               |
 | `offlineCacheKey`           | `string`               | `"yukino_sentry_offline_cache"`                     | localStorage key for offline cache.                             |
 | `tracesSampleRate`          | `number`               | `1`                                                 | Sampling rate from 0 to 1.                                      |
 
@@ -135,46 +136,25 @@ Classification dispatches on `extra`: `ErrorEvent` → `handleCodeError` (report
 
 ### Deduplication and Batching
 
-All error paths deduplicate by default with a string key in a `BoundedSet<string>` (LRU-style, capacity 1000) on the `sentry` singleton (`sentry/src/core/error-dedup.ts`): code errors `Error-<message>-<filename>-<line>-<column>`; resource errors `Resource-<localName>-<src|href>`; runtime/unknown `Error-<name>-<message>`. Code errors whose filename is empty or `"unknown"` bypass dedup and are always reported. `repeatCodeError: true` disables dedup entirely.
-
-Only **code errors** also pass through the `BatchErrorManager` (`sentry/src/core/handle-code-error.ts`). It debounces for 2 seconds after the last error and groups errors by `type-name-message`. Groups of fewer than 5 errors report individually. Groups of 5 or more collapse into one `BatchErrorData` report (first item plus `batchError: true`, `batchErrorLength`, `batchErrorLastHappenTime`). Resource, runtime, and framework errors report immediately.
-
-`ignoreErrors` accepts strings (substring match) and RegExp (`pattern.test(message)`) — checked on code, runtime, and unknown errors, not on resource errors (`sentry/src/utils/is-ignored-error.ts`).
+A bounded fingerprint map suppresses recurrence for ten seconds. Browser code errors aggregate in a fixed two-second window, with an early flush at 100 entries. Groups of at least five carry an occurrence count. Unhandled rejections retain their own event type. The original code and framework paths remain available for source-map resolution.
 
 ## HTTP Capture
 
-The SDK decorates `XMLHttpRequest.prototype.open`/`send` and `globalThis.fetch` (`sentry/src/core/decorate-http.ts`).
+The SDK captures the method, sanitized URL, status code, monotonic elapsed time, span ID, and any available `Server-Timing` values. Set `enableHttpPerformance: true` to include successful requests alongside failures with the same Fetch or XHR schema.
 
-- `open()` stores method (uppercased), URL, and base data on the XHR under `__sentry__`. `send()` refreshes the payload timestamp (so `elapsedTime` measures from `send()`, not `open()`) and adds a once-only `loadend` listener recording status code, parsed `server-timing` header, and elapsed time. `requestData` (`{ body }`) and `responseData` (`{ responseType, response }`) are captured **only for error statuses** (`0` or `>= 400`); string responses truncate to 8 KB.
-- The `fetch` decoration accepts `string`, `URL`, and `Request` inputs (URL from the string, `URL.href`, or `Request.url`; method from `RequestInit.method`, else `Request.method`, else `GET`, always uppercased). Ignored requests bypass instrumentation with zero overhead. Status, `Server-Timing` headers, and elapsed time are recorded for every captured request. The body is read via `res.clone().text()` only for error statuses, truncated to 8 KB, in the background so the caller is never delayed; a failed clone read still publishes without `responseData`. Network rejections publish with `statusCode: 0` and `message` = the error message (or `"Network error"`) and re-throw the original error.
+Request bodies are excluded. Setting `captureHttpResponseBody: true` enables a bounded preview of failed textual responses. Fetch reads at most 4 KiB from a cloned stream with a 500 ms timeout. XHR captures at most 4,096 characters from text responses. Fetch telemetry leaves the original response stream available to the application.
 
-### Status Classification (`sentry/src/utils/transform-http-data.ts`)
-
-`transformHttpData` returns a **new** object with derived `status`/`message`:
-
-| Status Code | SDK Status     | Derived message                                        |
-| ----------- | -------------- | ------------------------------------------------------ |
-| 0           | `Status.Error` | Original network-error message, else `"Network error"` |
-| 100–199     | `Status.OK`    | `"Informational response"`                             |
-| 200–299     | `Status.OK`    | `"Successful responses"`                               |
-| 300–399     | `Status.OK`    | `"Redirection messages"`                               |
-| 400–499     | `Status.Error` | `"Client error responses"`                             |
-| 500–599     | `Status.Error` | `"Server error responses"`                             |
-| Other       | `Status.Error` | `"Invalid status code"`                                |
-
-Only `Status.Error` requests are reported by default. With `enableHttpPerformance: true`, successful requests also report an `EventType.Performance` event with `name: "HTTP <METHOD>"`, `message` = the API path, `value` = `elapsedTime`, `extra: { method, statusCode, serverTiming }`.
-
-`shouldIgnoreRequest` skips a request when it is a `POST` to the exact configured `dsn` or when `isExcludedApi` matches: `excludeAPIs` uses **exact string equality** for strings and `pattern.test(api)` for RegExp — unlike the substring matching of `ignoreErrors` (`sentry/src/utils/is-excluded-api.ts`). Separately, `handleHttp` omits the breadcrumb for any request whose API **contains** the `dsn`, so SDK traffic never pollutes the trail.
+The SDK skips its ingest endpoint and caller-aborted Fetch requests. Configure `excludeAPIs` with exact strings or regular expressions. Automatic telemetry URLs remove user credentials and query parameters and preserve hash-router paths.
 
 ## Page Views and Dwell Time
 
 All PV events use `EventType.PV`, distinguished by `name` (`sentry/src/core/pv-lifecycle.ts`).
 
-1. **`PageLoad`** — reported immediately (`immediate: true`) from `setup()`; `extra` is `{ url, referrer, entryTime }`.
-2. **Route changes** — on hash/history navigation, `recordRoutePageView` normalizes URLs against `location.href`, skips when the target URL equals the current page, reports **`PageDwell`** for the previous page (`extra: { url, referrer, duration }`; durations ≤ 100 ms are dropped), then reports a new PV named `"HistoryChange"` or `"HashChange"`.
+1. **`PageLoad`** — reported immediately (`immediate: true`) from `setup()`; the page URL is on the event and details carry `referrer`.
+2. **Route changes** — on hash/history navigation, `recordRoutePageView` normalizes URLs against `location.href`, skips when the target URL equals the current page, reports **`PageDwell`** for the previous page (`extra: { duration }`; durations ≤ 100 ms are dropped), then reports a new PV named `"HistoryChange"` or `"HashChange"`.
 3. **`pagehide`** — flushes the current dwell time with `immediate: true` (fires reliably on mobile where `beforeunload` does not).
 
-Manual: `tracePageView({ name?, message?, extra? })` — defaults `name` `"ManualPageView"`, `message` `location.href`, `extra` `{ url, referrer }`.
+Manual: `tracePageView({ name?, message?, extra? })` — defaults `name` `"ManualPageView"`, `message` `location.href`, `extra` `{ referrer }`.
 
 ## Declarative Click Tracking
 
@@ -190,7 +170,7 @@ Any other `yukino-sentry-*` attribute becomes a param. Params come from the **ne
 
 The event ID `ev` resolves by searching the path in order: `yukino-sentry-ev` → `title` → `yukino-sentry-view` → the nearest element's lowercased tag name → `"unknown"`. The `msg` field resolves from the nearest element carrying a tracking attribute: `yukino-sentry-msg` → `title` → trimmed `textContent` → `aria-label` → lowercased tag name.
 
-The reported `DeclarativeClickData` (stored in `extra`) carries `ev`, `msg`, `triggerPageUrl` (`location.href`), `x`/`y` (clicked element's bounding-rect left/top plus `documentElement` scroll offsets), `params`, `elementPath`, `triggerTime`. `elementPath` comes from `dom2str` (`sentry/src/utils/dom2str.ts`): a `" > "`-joined selector chain like `body > div#app > button.btn.primary`, at most 5 levels up, stopping at `html`, capped at 128 characters (whole selectors are dropped rather than truncated), `"<unknown>"` on exception.
+A click uses the event root for its name, message, page URL, and timestamp. Its details carry `x`, `y`, `params`, and `elementPath`. The fallback message comes from the tracked element's title, ARIA label, or tag.
 
 `handleClick` sets `name` to `clickData.ev || clickData.msg`, `message` to `clickData.msg || clickData.ev`, pushes a breadcrumb, and reports. The pipeline is installed only when `enableClick` is `true`. `clickThrottleDelay > 0` throttles capture; the throttle is bound once when the listener is installed, so changing the option after `init` has no effect.
 
@@ -233,43 +213,19 @@ Hooks can be passed in `init` options or registered programmatically via `before
 
 ## Reporter
 
-`DataReporter` is the single data outlet (`sentry/src/reporter/index.ts`); the module-level export is a `Proxy` that defers singleton construction to first property access.
+The SDK batches events by count, encoded bytes, and the time since the first queued event. One active drain sends batches using Fetch and waits for a successful HTTP response. Size errors split batches. Temporary failures retry with exponential backoff and jitter and honor `Retry-After`. Permanent responses drop the rejected events so the queue can keep moving.
 
-`send(payload, immediate = false)` accepts a `ReportPayloadAll`. Preflight checks the `dsn` and sampling rate, and marks events in `screenRecordEventTypes` for screen recording (`sentry/src/reporter/send-preflight.ts`). The reporter wraps the payload in `ReportData` and awaits `beforeSend` if the hook returns a promise. A result of `false` drops the event. The reporter then queues the event. While offline it caps the queue at `maxQueueLength` and persists it to localStorage. While online it flushes immediately when `immediate` is true or the queue reaches `cacheMaxLength`, and otherwise schedules a flush after `cacheWaitingTime`.
+Browser page exit uses Beacon within a shared 60 KiB budget and falls back to keepalive Fetch. A bounded localStorage cache is scoped to the endpoint, project, and browser session. Browser caches are restored on startup. Node.js queues events in memory.
 
-Flush behavior (`sentry/src/reporter/flush-scheduler.ts`, `transports.ts`):
+`await flush()` settles pending event hooks and drains sendable events. A failed attempt can leave events queued for retry. `afterSend` runs after a successful response or browser acceptance of a page-exit Beacon. To redact custom data before it reaches offline storage, use `beforeSend`.
 
-1. Public `flush()` waits for pending `beforeSend` hooks and in-flight requests, then drains all batches until empty or offline. Automatic flushes send one batch at a time; an `isFlushing` guard prevents concurrent transports. Queues are capped at `maxQueueLength`.
-2. Up to `cacheMaxLength` items are spliced off the head and passed through `beforeSendBatch` (Promises awaited); an empty result schedules the next flush.
-3. The batch is JSON-serialized **once** (cycles become `"[Circular]"`, bigint values become strings), then sent: `navigator.sendBeacon` for bodies up to 60 KB (`MAX_KEEPALIVE_BYTES`), otherwise `fetch` POST with `Content-Type: application/json`. `keepalive: true` is set only when the body is ≤ 60 KB, because Chromium rejects larger keepalive fetches and the queue head would stall forever.
-4. On transport failure the batch is prepended back, capped, persisted, and the server-recovery probe is armed. On success, `afterSend` runs. If events remain, another flush is scheduled after 100 ms.
+## Report Data
 
-Offline cache (`sentry/src/reporter/offline-cache.ts`): events persist under `offlineCacheKey`, trimmed to the last `maxQueueLength` entries. On reporter construction the cache is loaded and validated against `reportDataListSchema` (zod); only a valid cache is removed from localStorage — an invalid one stays for debugging (a `JSON.parse` throw does remove it). The `online` event marks the reporter online and flushes the in-memory queue; `offline` marks it offline (`sentry/src/reporter/network-listener.ts`). After a failed report, the reporter probes recovery with `fetch(dsn, { method: "HEAD" })` using exponential backoff starting at 1 s, doubling on each failure and capped at `retryIntervalMilliseconds`; a successful probe resets the backoff, marks the reporter online, and flushes (`sentry/src/reporter/server-recovery.ts`). Probe and flush timers are unref'd, so they never keep a Node process alive. `await flushOfflineCache()` loads the offline cache into the queue and flushes it.
+The SDK sends a versioned JSON envelope with a 100-event and 512 KiB limit per request. The batch stores SDK and runtime metadata, identities, page URLs, traces, and breadcrumbs in shared tables. Events carry their unique ID, timestamp in Unix milliseconds, event type, name, and event-specific `data`. They reference shared values by index. The encoder omits empty messages, the default `OK` status, and a sample rate of 1.
 
-## Report Data Schema
+`beforeSend`, `beforeSendBatch`, and `afterSend` work with `ReportData`. It has a single set of common fields at the top level. `payload` contains only event-specific fields such as `statusCode`, `elapsedTime`, or custom `extra`. A receiver can use `decodeReportBatch` from `@yukino.js/sentry/protocol` to validate an envelope and recover this shape.
 
-Each event uses the `ReportData` type from `sentry/src/types/common.ts`. The reporter builds the envelope in `sentry/src/reporter/report-data.ts`.
-
-| Field         | Type                | Description                                                                                |
-| ------------- | ------------------- | ------------------------------------------------------------------------------------------ |
-| `id`          | `string`            | Reporter instance id (`generateUUID()`), shared by every event from one reporter.          |
-| `type`        | `EventType`         | Event type enum value.                                                                     |
-| `name`        | `string`            | Event name.                                                                                |
-| `message`     | `string`            | Event message.                                                                             |
-| `status`      | `Status`            | `"OK"` or `"Error"`.                                                                       |
-| `time`        | `string`            | ISO 8601 formatted time.                                                                   |
-| `timestamp`   | `number`            | `Date.now()`.                                                                              |
-| `url`         | `string`            | `location.href`.                                                                           |
-| `userId`      | `string`            | User identifier.                                                                           |
-| `anonymousId` | `string`            | FingerprintJS id (`"unknown"` when disabled).                                              |
-| `visitorId`   | `string`            | Backend-bound visitor id (`"unknown"` until `setVisitorId`).                               |
-| `projectId`   | `string`            | Project identifier.                                                                        |
-| `sdkVersion`  | `string`            | SDK version read from `sentry/package.json`.                                               |
-| `breadcrumbs` | `BreadcrumbItem[]`  | Present **only** on error-class types (below).                                             |
-| `deviceInfo`  | `DeviceInfo`        | Browser/OS/device/language/screen data, collected lazily on first report (`ua-parser-js`). |
-| `payload`     | `ReportPayloadAll`  | Original event payload with its own `id`, `deviceId`, and `sessionId`.                      |
-
-Breadcrumbs attach only to `Error`, `UnhandledRejection`, `Resource`, `Vue`, `React`, and `OtherFrameworks` events (`BREADCRUMB_EVENT_TYPES`); other types skip them to keep batches small.
+The browser sends browser and device metadata. Node.js sends `runtime` with the Node.js version, platform, and architecture and uses a process-local session ID. The bundled collector and dashboard use this protocol.
 
 ## Plugin System
 
@@ -308,9 +264,9 @@ Every metric is an `EventType.Performance` event; `name` identifies it (`sentry/
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `LCP`, `FCP`, `CLS`, `INP`, `TTFB` | Web Vitals via `web-vitals`, carrying `value` and `rating`; the metric's own `id` replaces the payload `id`.                                                                                                                                                                         |
 | `FSP`                              | First Screen Paint — a `MutationObserver` watches inserted nodes (excluding `link`/`script`/`style`) and an `IntersectionObserver` records the latest intersection time; resolution is driven by a `requestAnimationFrame` loop that waits for `document.readyState === "complete"`. |
-| `NavigationTiming`                 | Page-load metrics in `extra`: paintTime, domInteractive, domContentLoaded, loadEvent, firstByte, dnsLookup, tcpConnection, tlsHandshake, timeToFirstByte, contentTransfer, domProcessing, resourceLoad, redirect, unloadTime, triggerPageUrl.                                        |
-| `ResourceList`                     | Snapshot of the buffered `resource` entries (filtered as below) at page ready, in `resourceList`.                                                                                                                                                                                    |
-| `ResourceTiming`                   | One event per live `resource` entry from `PerformanceObserver`, `value` = duration, `extra.resource`.                                                                                                                                                                                |
+| `NavigationTiming`                 | Page-load metrics in `extra`: paintTime, domInteractive, domContentLoaded, loadEvent, firstByte, dnsLookup, tcpConnection, tlsHandshake, timeToFirstByte, contentTransfer, domProcessing, resourceLoad, redirect, unloadTime.                                        |
+| `ResourceList`                     | Batches of up to 50 buffered or live resource entries in `resourceList`.                                                                                                                                                                                    |
+| `ResourceTiming`                   | A single resource reported by the DOM fallback when buffered observation is unavailable.                                                                                                                                                                                |
 | `LongTask`                         | `PerformanceObserver` for `longtask`, entries in `longTasks`.                                                                                                                                                                                                                        |
 | `Memory`                           | `performance.measureUserAgentSpecificMemory()` result in `memory`, when supported.                                                                                                                                                                                                   |
 
@@ -331,7 +287,7 @@ enablePlugin(new ScreenRecordPlugin({ durationMs: 5000 })); // or no options
 Based on `@rrweb/record`; keeps a rolling record window and reports it when a matching event occurs (`sentry/src/plugins/screen-record/`). `ScreenRecordPluginOptions`: `durationMs` (default `3000`, `DEFAULT_OPTIONS.screenRecordDurationMs`) sets the rolling window length; `eventTypes` (default `[Error, Xhr, Fetch, Resource, UnhandledRejection]`) sets the trigger set.
 
 1. `init()` writes `screenRecordDurationMs` and `screenRecordEventTypes` from the constructor options into SDK options via `sentry.setOptions` (arrays are copied, so plugin instances never share option array references).
-2. `@rrweb/record` and `pako` are dynamically imported, then `record()` starts with `recordCanvas: true` and `checkoutEveryNms` set to the record window. A load failure is logged and the plugin degrades to a no-op.
+2. `@rrweb/record` and `pako` are dynamically imported, then `record()` starts with masked input and text, canvas recording disabled, and checkout at the configured interval. A load failure is logged and the plugin degrades to a no-op.
 3. Emitted events are validated (loose object with numeric `timestamp`) and kept in a rolling window pruned in place to the last `durationMs` milliseconds.
 4. When `sentry.shouldScreenRecord` is `true` (set by the preflight for matching event types) and the window is non-empty, the window is JSON-serialized, gzipped with `pako.gzip`, base64-encoded (in 32 KB chunks) into the payload `event` field, and reported with `name: "ScreenRecord"` plus `eventCount`. The flag resets after reporting.
 5. `destroy()` calls the `stopRecord` function returned by rrweb.
@@ -367,7 +323,7 @@ Measures how long elements are visible using `IntersectionObserver` (`sentry/src
 
 An explicit `threshold` of `0` is respected (`item.threshold ?? 0.5`). Re-observing an element already in the internal map is a no-op, keeping its original `threshold`/`params`. One `IntersectionObserver` is created per unique threshold and reused; `unobserve` calls the matching observer and removes the element from the map; `destroy()` disconnects all observers and clears both maps.
 
-An exposure event reports when an observed element leaves the viewport after having been visible: `name: "Exposure"`, `message: "Element Exposure"`, `Status.OK`, `extra` = `{ threshold, observeTime, showTime, showEndTime, duration, params }` (`duration = showEndTime - showTime`). Elements never made visible report nothing; elements still visible at teardown are not flushed.
+An exposure event reports when an observed element leaves the viewport after having been visible: `name: "Exposure"`, `message: "Element Exposure"`, `Status.OK`, `extra` = `{ threshold, duration, params }` (`duration = the time between crossing the visibility threshold in and out`). Elements never made visible report nothing; elements still visible at teardown are not flushed.
 
 ## React Integration
 
@@ -399,7 +355,7 @@ createApp(App)
   .mount("#app");
 ```
 
-`vuePlugin` is a Vue `Plugin` (`sentry/src/vue.ts`) that captures the existing `app.config.errorHandler`, installs one that reports `EventType.Vue` via `reportFrameworkError` with `context: { vueInstance, info }` and chains the previous handler if any, then calls `init(options)`. It accepts the same `InitOptions` as `init()`.
+`vuePlugin` is a Vue `Plugin` (`sentry/src/vue.ts`) that captures the existing `app.config.errorHandler`, installs one that reports `EventType.Vue` via `reportFrameworkError` with `context: { component, info }` and chains the previous handler if any, then calls `init(options)`. It accepts the same `InitOptions` as `init()`.
 
 ## Node.js SDK
 
@@ -434,7 +390,7 @@ export default defineConfig({ plugins: [sentryPlugin({ dsn: "/api/log" })] });
 
 - Only active for the dev server (`apply: "serve"`); `vite build` is untouched and never creates a `logs/` directory.
 - On `configureServer`, creates `logs/` in `process.cwd()` and appends to a timestamped `sentry_YYYYMMDDHHMMSS.jsonl` file. Intercepts POST requests whose `req.url` equals the resolved dsn exactly.
-- Parses the body with `JSON.parse` and enriches error records with original source positions from the dev server's in-memory module graph (see "Dev-Time Source Map Resolution"); if parsing or enrichment throws, the raw body is written. Always responds `200` with `{ code: 0, message: "success" }`; closes the log stream in `closeBundle` when one was created.
+- Parses the body with `JSON.parse` and enriches error records with original source positions from the dev server's in-memory module graph (see "Dev-Time Source Map Resolution"); if parsing or enrichment throws, the raw body is written. Returns HTTP 204 after the write; closes the log stream in `closeBundle` when one was created.
 
 ## Webpack Dev-Server Plugin
 
@@ -456,7 +412,7 @@ export default { plugins: [sentryPlugin({ dsn: "/api/log" })] };
 - No-op unless `compiler.options.devServer` exists, so production builds are untouched.
 - Wraps `devServer.setupMiddlewares` (calling any user-provided setup first) and unshifts the mock middleware named `"sentry-mock"`; the entry deliberately omits `path` because webpack-dev-server's `{ name, path, middleware }` form delegates to `app.use(path, middleware)`, which strips the prefix from `req.url` and would break the `req.url === dsn` match.
 - Taps `compiler.hooks.assetEmitted` to collect emitted `.map` assets (works with the in-memory dev-server file system). Reported script URLs resolve to `<path>.map`; unmatched URLs fall back to basename matching to tolerate unknown `publicPath` prefixes.
-- Writes `logs/sentry_YYYYMMDDHHMMSS.jsonl` and responds `{ code: 0, message: "success" }`; closes the log stream on `compiler.hooks.shutdown`.
+- Writes `logs/sentry_YYYYMMDDHHMMSS.jsonl` and responds with HTTP 204 after the write; closes the log stream on `compiler.hooks.shutdown`.
 - `sentryMiddleware` can be mounted manually via `devServer.setupMiddlewares`; it writes raw reports without source map enrichment (no compiler asset access).
 
 ## Dev-Time Source Map Resolution
@@ -478,13 +434,17 @@ The companion ingest server (`server/`, Koa + TypeScript; default port 8088, con
 
 | Method & Path          | Behavior                                                                                                                                                                                                                           |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/log`        | Accepts a JSON array of `ReportData` events. Responds `204` on success; `400` on empty body; `413` over `body_limit`; `500` on log-write failure. Each batch is appended as one JSONL line under `logs/<YYYY-MM>/sentry_*.jsonl`. |
-| `HEAD /api/log`        | Responds `204`. Serves the SDK's server-recovery probe.                                                                                                                                                                            |
+| `POST /api/log`        | Accepts the versioned JSON envelope. Responds `204` on success; `400` on empty body; `413` over `body_limit`; `500` on log-write failure. Each batch is appended as one JSONL line under `logs/<YYYY-MM>/sentry_*.jsonl`. |
+| `HEAD /api/log`        | Responds `204` for endpoint liveness.                                                                                                                                                                            |
 | `GET /api/health`      | `{ status: "ok", timestamp, services: { disk } }` — writes and deletes a probe file in the log dir.                                                                                                                                |
 | `GET /api/logs/files`  | Lists log files as `{ name, size, mtime, lines }[]`, newest first, `Cache-Control: no-store`.                                                                                                                                      |
 | `GET /api/logs/events` | `?file=<YYYY-MM/name.jsonl>` or `all`; returns `{ files, count, events }` sorted by `timestamp` ascending; ETag + `If-None-Match` → `304`; invalid file name → `400`.                                                              |
 
 CORS origins, methods (`POST`, `OPTIONS`, `GET`, `HEAD`), and headers (`Content-Type`, `Authorization`) come from `server/config.yml` (`server/src/index.ts`). When `sourcemap.enabled` is `true`, `POST /api/log` bodies are enriched with the same `sourcemap.frames` fields described above (resolved from `.map` files in `sourcemap.dir`) before being written (`server/src/source-map.ts`).
+
+## MCP error search
+
+Connect agents to the collector with Streamable HTTP at `/mcp` or legacy HTTP + SSE at `/mcp/sse`. Use `sentry_search_errors` for keyword, time, runtime, project, trace, and original location filters. Use `sentry_get_error` for stored stack and Source Map details. Configure `SENTRY_MCP_TOKEN` and `SENTRY_MCP_ALLOWED_HOSTS` for a remote deployment.
 
 ## Debug Logging
 
@@ -492,7 +452,7 @@ SDK console output is off by default. `debug: true` enables styled, collapsed co
 
 ## Browser Compatibility
 
-- `sendBeacon` preferred for batches up to 60 KB; `fetch` POST fallback with `keepalive` only for bodies up to 60 KB.
+- Fetch handles normal delivery. Browser page exit uses Beacon or keepalive Fetch within the 60 KiB budget.
 - `PerformanceObserver` powers Web Vitals, long task, and resource timing; `MutationObserver` powers first-screen paint and the dynamic-resource fallback; `IntersectionObserver` is required by `ExposurePlugin` and used by FSP when available; `requestIdleCallback` is used opportunistically by white-screen sampling with a direct-call fallback; `performance.measureUserAgentSpecificMemory` is optional (Chrome-only).
 - `@rrweb/record` and `pako` load dynamically only via `ScreenRecordPlugin`; `@fingerprintjs/fingerprintjs` only when `enableFingerprint: true`.
 - UUIDs come from `generateUUID()` (`sentry/src/utils/uuid.ts`): `crypto.randomUUID` when available, else a `crypto.getRandomValues`-based v4, so the SDK works on insecure (plain-http) contexts. `localStorage`/`sessionStorage` access is wrapped in try/catch; blocked-storage browsers fall back to per-call UUIDs.
@@ -505,7 +465,7 @@ SDK console output is off by default. `debug: true` enables styled, collapsed co
 | `yukino_sentry_session_id`   | sessionStorage | Session identifier (UUID, per tab).      |
 | `yukino_sentry_anonymous_id` | localStorage   | FingerprintJS visitor id (when enabled). |
 
-Both ids are generated per payload by `getBaseData()` (`sentry/src/utils/get-base-data.ts`) and arrive on the server inside each event's `payload`.
+Browser IDs are read once per runtime and included in the shared source metadata. The collector exposes them at the event root. Node.js has a process-local session ID.
 
 ## Production Configuration Example
 

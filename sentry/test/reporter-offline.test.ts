@@ -1,3 +1,4 @@
+import { captureReports, offlineKey } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
@@ -11,7 +12,6 @@ function createPayload(index: number): ReportPayloadAll {
     traceId: "trace-payload",
     type: EventType.Custom,
     name: "CustomEvent",
-    time: "2026-01-01T00:00:00.000Z",
     timestamp: index,
     message: "custom event",
     status: Status.OK,
@@ -52,7 +52,10 @@ describe("DataReporter offline and retry behavior", () => {
     await reporter.send(createPayload(1), true);
     await reporter.send(createPayload(2), true);
 
-    const cache = localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey);
+    await vi.waitFor(() =>
+      expect(localStorage.getItem(offlineKey())).not.toBeNull(),
+    );
+    const cache = localStorage.getItem(offlineKey());
     expect(cache).not.toBeNull();
     expect(cache).toContain("payload-2");
     expect(cache).not.toContain("payload-1");
@@ -60,15 +63,15 @@ describe("DataReporter offline and retry behavior", () => {
 
   it("removes invalid offline cache when it is loaded at startup", () => {
     sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
-    localStorage.setItem(DEFAULT_OPTIONS.offlineCacheKey, "{invalid");
+    localStorage.setItem(offlineKey(), "{invalid");
 
     new DataReporter();
 
-    expect(localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey)).toBeNull();
+    expect(localStorage.getItem(offlineKey())).toBeNull();
   });
 
   it("does not duplicate offline events after the network recovers", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
     Object.defineProperty(navigator, "onLine", {
       configurable: true,
@@ -77,8 +80,8 @@ describe("DataReporter offline and retry behavior", () => {
     const reporter = new DataReporter();
 
     await reporter.send(createPayload(1), true);
-    expect(localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey)).toContain(
-      "payload-1",
+    await vi.waitFor(() =>
+      expect(localStorage.getItem(offlineKey())).toContain("payload-1"),
     );
 
     Object.defineProperty(navigator, "onLine", {
@@ -95,12 +98,12 @@ describe("DataReporter offline and retry behavior", () => {
       .filter((body) => body.includes("payload-1"));
     expect(bodies).toHaveLength(1);
     expect(bodies[0]?.split("payload-1")).toHaveLength(2);
-    expect(localStorage.getItem(DEFAULT_OPTIONS.offlineCacheKey)).toBeNull();
+    expect(localStorage.getItem(offlineKey())).toBeNull();
   });
 
-  it("uses configured retry interval for server recovery probes", async () => {
+  it("uses configured retry interval for retrying delivery", async () => {
     vi.useFakeTimers();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
+    vi.spyOn(Math, "random").mockReturnValue(1);
     const fetch = vi.fn(() =>
       Promise.resolve(new Response(null, { status: 500 })),
     );
@@ -118,13 +121,13 @@ describe("DataReporter offline and retry behavior", () => {
 
     expect(fetch).toHaveBeenCalledWith(
       "/api/log",
-      expect.objectContaining({ method: "HEAD" }),
+      expect.objectContaining({ method: "POST" }),
     );
   });
 
-  it("backs off exponentially between server recovery probes", async () => {
+  it("backs off exponentially between delivery attempts", async () => {
     vi.useFakeTimers();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
+    vi.spyOn(Math, "random").mockReturnValue(1);
     const fetch = vi.fn<[RequestInfo | URL, RequestInit?], Promise<Response>>(
       () => Promise.resolve(new Response(null, { status: 500 })),
     );
@@ -135,24 +138,23 @@ describe("DataReporter offline and retry behavior", () => {
     await reporter.send(createPayload(1), true);
     await Promise.resolve();
 
-    const headProbes = () =>
-      fetch.mock.calls.filter(([, init]) => init?.method === "HEAD").length;
+    const retries = () => fetch.mock.calls.length - 1;
 
     await vi.advanceTimersByTimeAsync(1000);
-    expect(headProbes()).toBe(1);
+    expect(retries()).toBe(1);
     await vi.advanceTimersByTimeAsync(2000);
-    expect(headProbes()).toBe(2);
+    expect(retries()).toBe(2);
     await vi.advanceTimersByTimeAsync(4000 + 8000 + 16000 + 32000);
-    expect(headProbes()).toBe(6);
+    expect(retries()).toBe(6);
     await vi.advanceTimersByTimeAsync(60000);
-    expect(headProbes()).toBe(7);
+    expect(retries()).toBe(7);
     await vi.advanceTimersByTimeAsync(60000);
-    expect(headProbes()).toBe(8);
+    expect(retries()).toBe(8);
   });
 
-  it("does not restart recovery when an in-flight probe finishes after dispose", async () => {
+  it("does not retry when an in-flight request finishes after dispose", async () => {
     vi.useFakeTimers();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
+    vi.spyOn(Math, "random").mockReturnValue(1);
     let finishProbe = () => {};
     const fetch = vi
       .fn()

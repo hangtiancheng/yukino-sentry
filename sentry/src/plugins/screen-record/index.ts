@@ -23,6 +23,7 @@ class ScreenRecordPlugin extends SentryPlugin {
   eventTypes: EventType[];
   private readonly recordOptions: ScreenRecordPrivacyOptions;
   private cleanup: Cleanup | null = null;
+  private controller: AbortController | undefined;
 
   constructor(options: ScreenRecordPluginOptions = {}) {
     super();
@@ -39,12 +40,18 @@ class ScreenRecordPlugin extends SentryPlugin {
       screenRecordEventTypes: [...this.eventTypes],
       screenRecordDurationMs: this.durationMs,
     });
-    void recorder(reporter, this.recordOptions).then((cleanup) => {
-      this.cleanup = cleanup;
-    });
+    const controller = new AbortController();
+    this.controller = controller;
+    void recorder(reporter, this.recordOptions, controller.signal).then(
+      (cleanup) => {
+        if (controller.signal.aborted) cleanup();
+        else this.cleanup = cleanup;
+      },
+    );
   }
 
   override destroy(): void {
+    this.controller?.abort();
     this.cleanup?.();
     this.cleanup = null;
   }

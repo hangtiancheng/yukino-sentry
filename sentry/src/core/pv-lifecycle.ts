@@ -1,5 +1,6 @@
 import { EventType, Status } from "../types";
 import { getBaseData } from "../utils";
+import { sanitizeUrl } from "../utils/telemetry-url.js";
 import { renewTraceContext } from "./trace.js";
 import reporter from "../reporter/index.js";
 
@@ -8,7 +9,8 @@ const minimumDwellTime = 100;
 interface PageState {
   readonly url: string;
   readonly referrer: string;
-  readonly startedAt: number;
+  startedAt: number | undefined;
+  readonly traceId: string;
   readonly name: string;
 }
 
@@ -25,12 +27,11 @@ function sendPageView(page: PageState, immediate: boolean): void {
       type: EventType.PV,
       name: page.name,
       pageViewKind: "visit",
-      message: page.url,
+      pageUrl: page.url,
+      traceId: page.traceId,
       status: Status.OK,
       extra: {
-        url: page.url,
         referrer: page.referrer,
-        entryTime: page.startedAt,
       },
     },
     immediate,
@@ -51,11 +52,10 @@ function sendDwellTime(
       type: EventType.PV,
       name: "PageDwell",
       pageViewKind: "dwell",
-      message: page.url,
+      pageUrl: page.url,
+      traceId: page.traceId,
       status: Status.OK,
       extra: {
-        url: page.url,
-        referrer: page.referrer,
         duration,
       },
     },
@@ -68,12 +68,13 @@ function createPageState(
   referrer: string,
   name: string,
 ): PageState {
-  renewTraceContext();
+  const trace = renewTraceContext();
   return {
     url,
-    referrer,
+    referrer: sanitizeUrl(referrer),
+    traceId: trace.traceId,
     name,
-    startedAt: Date.now(),
+    startedAt: performance.now(),
   };
 }
 
@@ -97,18 +98,20 @@ export function recordRoutePageView(
   if (currentPage?.url === normalizedTo) {
     return;
   }
-  if (currentPage) {
-    sendDwellTime(currentPage, Date.now() - currentPage.startedAt, false);
-  }
+  flushCurrentPageDwell(false);
   currentPage = createPageState(normalizedTo, normalizedFrom, name);
   sendPageView(currentPage, false);
 }
 
 export function flushCurrentPageDwell(immediate: boolean): void {
-  if (!currentPage) {
-    return;
-  }
-  sendDwellTime(currentPage, Date.now() - currentPage.startedAt, immediate);
+  if (currentPage?.startedAt === undefined) return;
+  const duration = Math.round(performance.now() - currentPage.startedAt);
+  currentPage.startedAt = undefined;
+  sendDwellTime(currentPage, duration, immediate);
+}
+
+export function resumePageDwell(): void {
+  if (currentPage) currentPage.startedAt ??= performance.now();
 }
 
 export function resetPageView(): void {

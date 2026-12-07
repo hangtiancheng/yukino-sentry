@@ -49,7 +49,7 @@ function isReplayEvents(value: unknown): value is ReplayEvents {
 }
 
 function recordKey(event: ReportEvent, index: number): string {
-  return event.payload?.id ?? `${event.timestamp}-${index}`;
+  return event.id || `${event.timestamp}-${index}`;
 }
 
 function rawRecordOf(event: ReportEvent): string | undefined {

@@ -37,22 +37,7 @@ import { init as initNode, traceError, flush } from "@yukino.js/sentry/node";
 
 Each public export provides ESM, CJS, and TypeScript declaration files.
 
-### TypeScript migration to 0.0.3
-
-Update type imports when upgrading from `0.0.2`. Most renamed types drop the `I` or `T` prefix. The union of all event payload types is now `ReportPayloadAll`.
-
-| `0.0.2`                       | `0.0.3`                      |
-| ----------------------------- | ---------------------------- |
-| `IOptions`                    | `Options`                    |
-| `IReportData`                 | `ReportData`                 |
-| `IReportPayload`              | `ReportPayload`              |
-| `TReportPayload`              | `ReportPayloadAll`           |
-| `IBreadcrumbItem`             | `BreadcrumbItem`             |
-| `ITraceContext`               | `TraceContext`               |
-| `ISentryPluginOptions`        | `SentryPluginOptions`        |
-| `ISentryWebpackPluginOptions` | `SentryWebpackPluginOptions` |
-
-Import `SentryPluginOptions` from `@yukino.js/sentry/vite` and `SentryWebpackPluginOptions` from `@yukino.js/sentry/webpack`. The other types above are available from both `@yukino.js/sentry` and `@yukino.js/sentry/node`.
+`@yukino.js/sentry/protocol` exports the versioned envelope codec for ingest services and dev tools.
 
 ## Quick Start
 
@@ -152,14 +137,15 @@ if (!isInitialized()) {
 | `requestTimeoutMilliseconds` | `number`               | `3000`                                              | Request timeout in milliseconds.                       |
 | `maxBreadcrumbs`             | `number`               | `30`                                                | Breadcrumb capacity.                                   |
 | `repeatCodeError`            | `boolean`              | `false`                                             | Report duplicate code errors.                          |
-| `enableHttpPerformance`      | `boolean`              | `false`                                             | Report successful HTTP requests as performance events. |
+| `enableHttpPerformance`      | `boolean`              | `false`                                             | Report successful Fetch and XHR requests. |
+| `captureHttpResponseBody` | `boolean` | `false` | Capture a bounded preview of failed textual responses. |
 | `ignoreErrors`               | `(string \| RegExp)[]` | `[]`                                                | Runtime error ignore rules.                            |
 | `excludeAPIs`                | `(string \| RegExp)[]` | `[]`                                                | HTTP request ignore rules.                             |
 | `tracePropagationTargets`    | `(string \| RegExp)[]` | `undefined`                                         | Opt-in `traceparent` propagation targets; same-origin only by default in browsers, all outbound requests on Node. |
 | `cacheMaxLength`             | `number`               | `10`                                                | Maximum batch size.                                    |
 | `cacheWaitingTime`           | `number`               | `2000`                                              | Batch wait time in milliseconds.                       |
 | `maxQueueLength`             | `number`               | `200`                                               | Maximum queued events while offline or retrying.       |
-| `retryIntervalMilliseconds`  | `number`               | `60000`                                             | Maximum probe interval; exponential backoff from 1s.   |
+| `retryIntervalMilliseconds`  | `number`               | `60000`                                             | Maximum automatic delivery backoff.   |
 | `offlineCacheKey`            | `string`               | `"yukino_sentry_offline_cache"`                     | localStorage key for offline cache.                    |
 | `tracesSampleRate`           | `number`               | `1`                                                 | Sampling rate from 0 to 1.                             |
 | `onBeforePushBreadcrumb`     | `function`             | `undefined`                                         | Hook before storing a breadcrumb.                      |
@@ -187,24 +173,11 @@ init({
 
 ## Report Data
 
-The reporter sends batches of `ReportData` objects to the configured `dsn`. Each report's `payload` uses the `ReportPayloadAll` union.
+The SDK sends a versioned JSON envelope with a 100-event and 512 KiB limit per request. The batch stores SDK and runtime metadata, identities, page URLs, traces, and breadcrumbs in shared tables. Events carry their unique ID, timestamp in Unix milliseconds, event type, name, and event-specific `data`. They reference shared values by index. The encoder omits empty messages, the default `OK` status, and a sample rate of 1.
 
-| Field        | Description                                |
-| ------------ | ------------------------------------------ |
-| `id`         | Reporter instance id.                      |
-| `type`       | Event type.                                |
-| `name`       | Event name.                                |
-| `message`    | Event message.                             |
-| `status`     | `OK` or `Error`.                           |
-| `time`       | Formatted time.                            |
-| `timestamp`  | Numeric timestamp.                         |
-| `traceId`    | W3C trace id shared by all events in one page view or Node request context. |
-| `url`        | Current page URL.                          |
-| `userId`     | User identifier.                           |
-| `projectId`  | Project identifier.                        |
-| `sdkVersion` | SDK version.                               |
-| `deviceInfo` | Device, browser, OS, and fingerprint data. |
-| `payload`    | Original event payload.                    |
+`beforeSend`, `beforeSendBatch`, and `afterSend` work with `ReportData`. It has a single set of common fields at the top level. `payload` contains only event-specific fields such as `statusCode`, `elapsedTime`, or custom `extra`. A receiver can use `decodeReportBatch` from `@yukino.js/sentry/protocol` to validate an envelope and recover this shape.
+
+The browser sends browser and device metadata. Node.js sends `runtime` with the Node.js version, platform, and architecture and uses a process-local session ID. The bundled collector and dashboard use this protocol.
 
 ## Event Types
 
@@ -240,7 +213,7 @@ The SDK captures:
 - React ErrorBoundary errors.
 - Vue `app.config.errorHandler` errors.
 
-Duplicate code errors are deduplicated by default. Enable duplicate reporting with:
+Repeated errors with the same fingerprint are suppressed for ten seconds by default. Enable duplicate reporting with:
 
 ```ts
 init({
@@ -260,33 +233,11 @@ init({
 
 ## HTTP Capture
 
-The SDK decorates `XMLHttpRequest.prototype.open`, `XMLHttpRequest.prototype.send`, and `globalThis.fetch`. It captures method, URL, status code, elapsed time, request data, response data, and `Server-Timing`.
+The SDK captures the method, sanitized URL, status code, monotonic elapsed time, span ID, and any available `Server-Timing` values. Set `enableHttpPerformance: true` to include successful requests alongside failures with the same Fetch or XHR schema.
 
-Status classification:
+Request bodies are excluded. Setting `captureHttpResponseBody: true` enables a bounded preview of failed textual responses. Fetch reads at most 4 KiB from a cloned stream with a 500 ms timeout. XHR captures at most 4,096 characters from text responses. Fetch telemetry leaves the original response stream available to the application.
 
-| Status code  | SDK status |
-| ------------ | ---------- |
-| 100 to 399   | `OK`       |
-| 400 to 599   | `Error`    |
-| Other values | `Error`    |
-
-Exclude report endpoints or health checks:
-
-```ts
-init({
-  dsn: "/api/log",
-  excludeAPIs: ["/api/log", /\/health$/],
-});
-```
-
-Report successful HTTP requests as performance events:
-
-```ts
-init({
-  dsn: "/api/log",
-  enableHttpPerformance: true,
-});
-```
+The SDK skips its ingest endpoint and caller-aborted Fetch requests. Configure `excludeAPIs` with exact strings or regular expressions. Automatic telemetry URLs remove user credentials and query parameters and preserve hash-router paths.
 
 ## Distributed Tracing
 
@@ -391,14 +342,10 @@ The reported click payload (`DeclarativeClickData`) includes:
 
 | Field            | Type                                       | Description                                                                      |
 | ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
-| `ev`             | `string`                                   | Event ID (from `yukino-sentry-ev`, `title`, `yukino-sentry-view`, or tag).       |
-| `msg`            | `string`                                   | Human-readable message (from `yukino-sentry-msg`, text, `aria-label`, or tag).   |
-| `triggerPageUrl` | `string`                                   | Current page URL (`location.href`).                                              |
 | `x`              | `number`                                   | Click X coordinate (element offset + scroll offset).                             |
 | `y`              | `number`                                   | Click Y coordinate (element offset + scroll offset).                             |
 | `params`         | `Readonly<Record<string, string \| null>>` | Custom `yukino-sentry-*` attributes (excluding reserved keys).                   |
 | `elementPath`    | `string`                                   | CSS-selector-like ancestor path (nearest 5 levels with id/class, max 128 chars). |
-| `triggerTime`    | `number`                                   | `Date.now()` at click time.                                                      |
 
 ## White-Screen Detection
 
@@ -472,31 +419,11 @@ const identity = getIdentity();
 
 ## Reporter
 
-Reporter is the unified data outlet. It transforms captured payloads into report data and sends batches to `dsn`.
+The SDK batches events by count, encoded bytes, and the time since the first queued event. One active drain sends batches using Fetch and waits for a successful HTTP response. Size errors split batches. Temporary failures retry with exponential backoff and jitter and honor `Retry-After`. Permanent responses drop the rejected events so the queue can keep moving.
 
-Reporter behavior:
+Browser page exit uses Beacon within a shared 60 KiB budget and falls back to keepalive Fetch. A bounded localStorage cache is scoped to the endpoint, project, and browser session. Browser caches are restored on startup. Node.js queues events in memory.
 
-- Batches events.
-- Applies sampling through `tracesSampleRate`.
-- Persists offline events to localStorage.
-- Flushes cached events after network recovery.
-- Probes server recovery with HEAD requests after failed fetch reports.
-- Avoids concurrent flush races with an `isFlushing` guard.
-- Supports `sendBeacon`, image, and fetch transports.
-
-Transport priority:
-
-1. Use `navigator.sendBeacon` for batches up to 60 KB.
-2. Use image transport when `useImageReport` is true and the batch is up to 2 KB.
-3. Use fetch POST as the fallback.
-
-Flush offline cache manually:
-
-```ts
-import { sendLocal } from "@yukino.js/sentry";
-
-await sendLocal();
-```
+`await flush()` settles pending event hooks and drains sendable events. A failed attempt can leave events queued for retry. `afterSend` runs after a successful response or browser acceptance of a page-exit Beacon. To redact custom data before it reaches offline storage, use `beforeSend`.
 
 ## Reporter Hooks
 
@@ -858,11 +785,11 @@ The factory accepts an optional `SentryPluginOptions` object.
 | ------ | -------- | ----------- | ---------------------------------------- |
 | `dsn`  | `string` | `"/sentry"` | The URL path to intercept POST requests. |
 
-The plugin creates a `logs/` directory in `process.cwd()`, writes a timestamped JSONL log file (`sentry_YYYYMMDDHHMMSS.jsonl`), parses each request body as JSON, and returns `{ code: 0, message: "success" }`.
+The plugin creates a `logs/` directory in `process.cwd()`, writes a timestamped JSONL log file (`sentry_YYYYMMDDHHMMSS.jsonl`), validates the telemetry envelope, and returns HTTP 204 after writing the batch.
 
 ## Browser Compatibility
 
-- `sendBeacon` is preferred for batches up to 60 KB; `fetch` POST is the fallback, using `keepalive` only for bodies up to 60 KB.
+- Fetch handles normal delivery. Page-exit delivery uses Beacon or keepalive Fetch inside the 60 KiB budget.
 - `PerformanceObserver` powers Web Vitals, long task, and resource timing when available.
 - `MutationObserver` is used as a fallback for dynamically inserted resources.
 - `IntersectionObserver` is required by `ExposurePlugin`.

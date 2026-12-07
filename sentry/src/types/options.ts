@@ -40,6 +40,7 @@ export interface Options {
   maxBreadcrumbs: number;
   repeatCodeError: boolean;
   enableHttpPerformance: boolean;
+  captureHttpResponseBody: boolean;
   ignoreErrors: (string | RegExp)[];
   excludeAPIs: (string | RegExp)[];
   tracePropagationTargets?: (string | RegExp)[] | undefined;

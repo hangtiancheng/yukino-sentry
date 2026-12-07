@@ -16,10 +16,12 @@ describe("page-view aggregation contract", () => {
   afterEach(() => {
     resetPageView();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("counts two visits for A to B, ignoring duplicate routes and dwell flushes", () => {
     vi.useFakeTimers();
+    vi.spyOn(performance, "now").mockImplementation(() => Date.now());
     const pageA = location.href;
     const pageB = new URL("/page-b", pageA).href;
     initPageView();
@@ -46,6 +48,7 @@ describe("page-view aggregation contract", () => {
 
   it("counts every manual call as a visit without replacing automatic route state", () => {
     vi.useFakeTimers();
+    vi.spyOn(performance, "now").mockImplementation(() => Date.now());
     initPageView();
     tracePageView({ name: "PageDwell" });
     tracePageView();
@@ -61,6 +64,6 @@ describe("page-view aggregation contract", () => {
       "visit",
       "dwell",
     ]);
-    expect(payloads[3]?.message).toBe(location.href);
+    expect(payloads[3]?.pageUrl).toBe(location.href);
   });
 });

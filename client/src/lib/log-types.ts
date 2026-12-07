@@ -59,10 +59,6 @@ export const longTaskSchema = z.looseObject({
 });
 
 export const eventPayloadSchema = z.looseObject({
-  id: z.string().optional().catch(undefined),
-  deviceId: z.string().optional().catch(undefined),
-  sessionId: z.string().optional().catch(undefined),
-  traceId: z.string().optional().catch(undefined),
   spanId: z.string().optional().catch(undefined),
   line: z.number().optional().catch(undefined),
   column: z.number().optional().catch(undefined),
@@ -106,18 +102,29 @@ export type BreadcrumbItem = z.infer<typeof breadcrumbItemSchema>;
 
 export const reportEventSchema = z.looseObject({
   id: z.string().catch(""),
+  deviceId: z.string().optional().catch(undefined),
+  sessionId: z.string().optional().catch(undefined),
   type: z.string().catch("Unknown"),
   name: z.string().catch(""),
   message: z.string().catch(""),
   status: z.string().catch("OK"),
-  time: z.string().catch(""),
   timestamp: z.number().catch(0),
+  pageViewKind: z.enum(["visit", "dwell"]).optional().catch(undefined),
   traceId: z.string().catch(""),
   url: z.string().catch(""),
   userId: z.string().catch("unknown"),
   projectId: z.string().catch("unknown"),
   sdkVersion: z.string().catch(""),
   deviceInfo: deviceInfoSchema.optional().catch(undefined),
+  runtime: z
+    .object({
+      name: z.literal("node"),
+      version: z.string(),
+      platform: z.string(),
+      arch: z.string(),
+    })
+    .optional()
+    .catch(undefined),
   breadcrumbs: z.array(breadcrumbItemSchema).optional().catch(undefined),
   payload: eventPayloadSchema.optional().catch(undefined),
   sourcemap: z
@@ -127,6 +134,11 @@ export const reportEventSchema = z.looseObject({
 });
 
 export type ReportEvent = z.infer<typeof reportEventSchema>;
+export type EventSource = "browser" | "node";
+
+export function eventSource(event: ReportEvent): EventSource {
+  return event.runtime?.name === "node" ? "node" : "browser";
+}
 
 export const logFileInfoSchema = z.object({
   name: z.string(),

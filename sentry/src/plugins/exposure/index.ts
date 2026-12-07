@@ -15,7 +15,6 @@ type ExposureTarget = z.infer<typeof exposureTargetSchema>;
 
 interface ExposureState {
   readonly threshold: number;
-  readonly observeTime: number;
   showTime?: number;
   readonly params: Readonly<Record<string, unknown>>;
 }
@@ -35,12 +34,13 @@ class ExposurePlugin extends SentryPlugin {
           const targetObj = this.targetMap.get(entry.target);
           if (!targetObj) return;
 
-          if (entry.isIntersecting) {
-            targetObj.showTime = Date.now();
-          } else {
-            if (!targetObj.showTime) return;
-            const showEndTime = Date.now();
-            this.sendEvent(targetObj, showEndTime);
+          if (entry.isIntersecting && entry.intersectionRatio >= threshold) {
+            targetObj.showTime ??= entry.time;
+          } else if (targetObj.showTime !== undefined) {
+            this.sendEvent(
+              targetObj,
+              Math.max(0, Math.round(entry.time - targetObj.showTime)),
+            );
             delete targetObj.showTime;
           }
         });
@@ -49,10 +49,7 @@ class ExposurePlugin extends SentryPlugin {
     );
   }
 
-  private sendEvent(targetObj: ExposureState, showEndTime: number): void {
-    if (!targetObj.showTime) {
-      return;
-    }
+  private sendEvent(targetObj: ExposureState, duration: number): void {
     reporter.send({
       ...getBaseData(),
       type: EventType.Exposure,
@@ -61,16 +58,14 @@ class ExposurePlugin extends SentryPlugin {
       status: Status.OK,
       extra: {
         threshold: targetObj.threshold,
-        observeTime: targetObj.observeTime,
-        showTime: targetObj.showTime,
-        showEndTime,
-        duration: showEndTime - targetObj.showTime,
+        duration,
         params: targetObj.params,
       },
     });
   }
 
   public observe(targets: ExposureTarget | readonly ExposureTarget[]): void {
+    if (typeof IntersectionObserver !== "function") return;
     const inputList = Array.isArray(targets) ? targets : [targets];
     const list = inputList.map((item) => exposureTargetSchema.parse(item));
     list.forEach((item) => {
@@ -83,7 +78,6 @@ class ExposurePlugin extends SentryPlugin {
         observer.observe(item.target);
         this.targetMap.set(item.target, {
           threshold,
-          observeTime: Date.now(),
           params: item.params ?? {},
         });
       }

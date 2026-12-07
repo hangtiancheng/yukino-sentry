@@ -9,7 +9,6 @@ function createHttpData(statusCode: number): HttpData {
     traceId: "trace-http",
     type: EventType.Fetch,
     name: "Fetch",
-    time: "2026-01-01T00:00:00.000Z",
     timestamp: 1,
     message: "",
     status: Status.OK,

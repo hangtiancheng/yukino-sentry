@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { test } from "node:test";
+import { decodeReportBatch } from "@yukino.js/sentry/protocol";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const require = createRequire(import.meta.url);
@@ -43,7 +44,7 @@ function messages(stdout) {
     .trim()
     .split("\n")
     .filter(Boolean)
-    .flatMap((line) => JSON.parse(line))
+    .flatMap((line) => decodeReportBatch(JSON.parse(line)) ?? [])
     .map((event) => event.message);
 }
 
@@ -80,7 +81,7 @@ test("built entry delivers JSON through native fetch to a real HTTP endpoint", a
     received.push({
       method: request.method,
       type: request.headers["content-type"],
-      events: JSON.parse(body),
+      events: decodeReportBatch(JSON.parse(body)),
     });
     response.writeHead(204).end();
   });
@@ -97,7 +98,7 @@ test("built entry delivers JSON through native fetch to a real HTTP endpoint", a
     assert.equal(result.code, 0, result.stderr);
     assert.equal(received.length, 1);
     assert.equal(received[0].method, "POST");
-    assert.equal(received[0].type, "application/json");
+    assert.equal(received[0].type, "text/plain;charset=UTF-8");
     assert.equal(received[0].events[0].message, "native-fetch");
     assert.equal(received[0].events[0].projectId, "node-integration");
   } finally {

@@ -1,10 +1,11 @@
+import { testPattern } from "./test-pattern.js";
 import sentry from "./sentry.js";
 
 function matchesPattern(value: string, pattern: string | RegExp): boolean {
   if (typeof pattern === "string") {
     return value.includes(pattern);
   }
-  return pattern.test(value);
+  return testPattern(pattern, value);
 }
 
 export default function isIgnoredError(message: string): boolean {

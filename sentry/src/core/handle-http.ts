@@ -1,7 +1,6 @@
-import { EventType, Status, type HttpData, type EventHandler } from "../types";
+import { Status, type HttpData, type EventHandler } from "../types";
 import {
   event2breadcrumb,
-  getBaseData,
   sentryLogger,
   sentry,
   transformHttpData,
@@ -11,8 +10,7 @@ import breadcrumb from "./breadcrumb.js";
 
 export const handleHttp: EventHandler<HttpData> = (data: HttpData) => {
   const transformedData = transformHttpData(data);
-  const { id, name, time, timestamp, message, status, type, traceId } =
-    transformedData;
+  const { name, timestamp, message, status, type } = transformedData;
 
   if (status === Status.Error) {
     sentryLogger.error(`Request error: ${name}`, data);
@@ -20,37 +18,15 @@ export const handleHttp: EventHandler<HttpData> = (data: HttpData) => {
     sentryLogger.info(`Request complete: ${name}`, data);
   }
 
-  if (!transformedData.api.includes(sentry.options.dsn)) {
-    breadcrumb.push({
-      id,
-      name,
-      time,
-      timestamp,
-      message,
-      status,
-      type,
-      traceId,
-      userAction: event2breadcrumb(type),
-    });
-  }
-  if (status === Status.Error) {
+  if (status === Status.Error || sentry.options.enableHttpPerformance) {
     reporter.send(transformedData);
-    return;
   }
-  if (sentry.options.enableHttpPerformance) {
-    reporter.send({
-      ...getBaseData(),
-      type: EventType.Performance,
-      name: `HTTP ${transformedData.method}`,
-      message: transformedData.api,
-      status: Status.OK,
-      value: transformedData.elapsedTime,
-      extra: {
-        method: transformedData.method,
-        statusCode: transformedData.statusCode,
-        serverTiming: transformedData.serverTiming ?? [],
-        spanId: transformedData.spanId,
-      },
-    });
-  }
+  breadcrumb.push({
+    name: `${transformedData.method} ${transformedData.api}`,
+    timestamp,
+    message,
+    status,
+    type,
+    userAction: event2breadcrumb(type),
+  });
 };

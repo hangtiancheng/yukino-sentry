@@ -1,3 +1,4 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -18,7 +19,6 @@ import {
 } from "@/core/pv-lifecycle.js";
 import { destroy, flush, init, traceError } from "@/index.js";
 import type { InitOptions } from "@/core/options-schema.js";
-import { reportDataListSchema } from "@/reporter/report-data-schema.js";
 import type { ReportData } from "@/types/index.js";
 import { getBaseData, sentry } from "@/utils/index.js";
 import { findPayload, getPayloads } from "./report-payloads.js";
@@ -227,22 +227,21 @@ describe("fetch trace propagation", () => {
     );
 
     const headers = new Headers(lastFetchInit()?.headers);
-    expect(headers.get("x-from-request")).toBe("1");
+    expect(headers.get("x-from-request")).toBeNull();
     expect(headers.get("x-from-init")).toBe("2");
     expect(headers.get(TRACEPARENT_HEADER)).toMatch(TRACEPARENT_VALUE_PATTERN);
   });
 
   it("reports http events with the propagated span id", async () => {
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
     stubFetch(500);
+    const beacon = captureReports();
     initForHttp({ cacheMaxLength: 1 });
 
     await globalThis.fetch("/api/broken");
     await vi.waitFor(() => {
-      expect(navigator.sendBeacon).toHaveBeenCalled();
+      expect(beacon).toHaveBeenCalled();
     });
 
-    const beacon = vi.mocked(navigator.sendBeacon);
     const payload = findPayload(
       beacon.mock.calls.flatMap(getPayloads),
       "Fetch",
@@ -315,7 +314,7 @@ describe("report shell trace dimension", () => {
   });
 
   it("lifts the payload trace id onto the report shell", async () => {
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    captureReports();
     const captured: ReportData[] = [];
     init({
       dsn: "/api/log",
@@ -340,7 +339,6 @@ describe("report shell trace dimension", () => {
     expect(captured).toHaveLength(1);
     const report = captured[0];
     expect(report.traceId).toMatch(/^[0-9a-f]{32}$/);
-    expect(report.traceId).toBe(report.payload.traceId);
-    expect(reportDataListSchema.safeParse(captured).success).toBe(true);
+    expect(report.payload).not.toHaveProperty("traceId");
   });
 });

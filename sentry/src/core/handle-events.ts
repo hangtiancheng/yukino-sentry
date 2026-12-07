@@ -32,7 +32,7 @@ export const handleUnhandledRejection: EventHandler<BaseDataWithEvent> = (
   const reason = extractRejectionReason(data.extra);
   sentryLogger.error("Unhandled rejection captured", reason);
   if (isErrorEvent(reason)) {
-    handleCodeError(reason);
+    handleCodeError(reason, EventType.UnhandledRejection);
     return;
   }
   handleError({ ...data, extra: reason });
@@ -45,13 +45,14 @@ export const handleClick: EventHandler<BaseDataWithEvent> = ({
   if (!(extra instanceof MouseEvent)) return;
   const clickData = getDeclarativeClickData(extra);
   if (!clickData) return;
+  const { ev, msg, ...details } = clickData;
   const data: BaseDataWithEvent = {
     ...rest,
     type: EventType.Click,
-    name: clickData.ev || clickData.msg,
-    message: clickData.msg || clickData.ev,
+    name: ev,
+    message: msg,
     status: Status.OK,
-    extra: clickData,
+    extra: details,
   };
   breadcrumb.push({ ...data, userAction: event2breadcrumb(EventType.Click) });
   reporter.send(data);

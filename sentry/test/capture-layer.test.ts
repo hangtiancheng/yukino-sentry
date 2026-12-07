@@ -1,3 +1,4 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
@@ -16,7 +17,6 @@ function createHttpData(
     traceId: "trace-http",
     type: EventType.Fetch,
     name: "Fetch",
-    time: "2026-01-01T00:00:00.000Z",
     timestamp: 1,
     message: "",
     status: Status.OK,
@@ -36,8 +36,8 @@ describe("capture layer parity", () => {
     sentry.setOptions(DEFAULT_OPTIONS);
   });
 
-  it("reports successful HTTP requests as performance when enabled", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+  it("reports successful HTTP requests with the same network schema when enabled", async () => {
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -50,17 +50,15 @@ describe("capture layer parity", () => {
 
     expect(sendBeacon).toHaveBeenCalledTimes(1);
     const payloads = sendBeacon.mock.calls.flatMap(getPayloads);
-    const payload = findPayload(payloads, "HTTP GET");
+    const payload = findPayload(payloads, "Fetch");
     expect(payload).toMatchObject({
-      type: EventType.Performance,
-      extra: {
-        serverTiming: ['cache;desc="hit"'],
-      },
+      type: EventType.Fetch,
+      serverTiming: ['cache;desc="hit"'],
     });
   });
 
   it("captures console.error through the error channel", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -84,7 +82,7 @@ describe("capture layer parity", () => {
   });
 
   it("dedupes history navigation to the same URL", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     init({
       dsn: "/api/log",
       cacheMaxLength: 1,
@@ -106,7 +104,7 @@ describe("capture layer parity", () => {
   });
 
   it("reports the rejection reason instead of the event wrapper", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -129,17 +127,17 @@ describe("capture layer parity", () => {
     const payloads = sendBeacon.mock.calls.flatMap(getPayloads);
     const payload = findPayload(payloads, "Error");
     expect(payload).toMatchObject({
-      type: EventType.Error,
+      type: EventType.UnhandledRejection,
       message: "rejection reason boom",
     });
   });
 
   it("resolves Request objects to their URL and method in fetch capture", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
     const fetchMock = vi.fn(() =>
       Promise.resolve(new Response("fail", { status: 500 })),
     );
     vi.stubGlobal("fetch", fetchMock);
+    const sendBeacon = captureReports();
 
     init({
       dsn: "/api/log",
@@ -168,7 +166,6 @@ describe("capture layer parity", () => {
       api: "http://localhost:3000/api/orders",
       method: "PUT",
       statusCode: 500,
-      responseData: "fail",
     });
   });
 });

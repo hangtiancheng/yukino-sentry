@@ -2,7 +2,9 @@ import { existsSync, lstatSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Router from "@koa/router";
 import getRawBody from "raw-body";
+import { decodeReportBatch } from "@yukino.js/sentry/protocol";
 import type Koa from "koa";
+import { encodeStoredReports } from "./stored-report.js";
 import { cfg } from "./config.js";
 import { logger } from "./logger.js";
 import {
@@ -12,20 +14,6 @@ import {
   computeEventsEtag,
 } from "./log-reader.js";
 import { enrichReportRecord, isSourcemapEnabled } from "./source-map.js";
-
-async function enrichSdkLogBody(body: Buffer): Promise<Buffer | string> {
-  if (!isSourcemapEnabled()) return body;
-  try {
-    const parsed: unknown = JSON.parse(body.toString("utf-8"));
-    if (!Array.isArray(parsed)) return body;
-    for (const record of parsed) {
-      await enrichReportRecord(record);
-    }
-    return JSON.stringify(parsed);
-  } catch {
-    return body;
-  }
-}
 
 export function registerRoutes(app: Koa) {
   const router = new Router();
@@ -40,9 +28,15 @@ export function registerRoutes(app: Koa) {
       });
     } catch (err) {
       if (ctx.res.destroyed) return;
-      ctx.status = 413;
+      ctx.status =
+        typeof err === "object" &&
+        err !== null &&
+        "status" in err &&
+        err.status === 413
+          ? 413
+          : 400;
       ctx.body = {
-        code: 413,
+        code: ctx.status,
         message:
           "Payload too large or invalid body, err:" +
           (err instanceof Error ? err.message : String(err)),
@@ -50,14 +44,23 @@ export function registerRoutes(app: Koa) {
       return;
     }
 
-    if (!body || body.length === 0) {
+    let events: ReturnType<typeof decodeReportBatch> = null;
+    try {
+      events = decodeReportBatch(JSON.parse(body.toString("utf8")));
+    } catch {
+      // Malformed JSON and unsupported envelopes are both invalid reports.
+    }
+    if (!events) {
       ctx.status = 400;
-      ctx.body = { code: 400, message: "Empty request body" };
+      ctx.body = { code: 400, message: "Invalid telemetry envelope" };
       return;
     }
 
     try {
-      logger.writeSdkLog(await enrichSdkLogBody(body));
+      if (isSourcemapEnabled()) {
+        for (const event of events) await enrichReportRecord(event);
+      }
+      await logger.writeSdkLog(encodeStoredReports(events));
     } catch (error) {
       const errorLogger = logger.getErrorLogger();
       if (errorLogger) {

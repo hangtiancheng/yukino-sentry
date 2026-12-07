@@ -18,7 +18,8 @@ import reporter from "../reporter";
 import breadcrumb from "./breadcrumb.js";
 import { reportOncePerError } from "./error-dedup.js";
 import { handleCodeError } from "./handle-code-error.js";
-import { stringify } from "../utils/stringify.js";
+import { describeTelemetry } from "../utils/normalize.js";
+import { sanitizeUrl } from "../utils/telemetry-url.js";
 
 export const handleError: EventHandler<BaseDataWithEvent> = ({
   extra: err,
@@ -26,7 +27,7 @@ export const handleError: EventHandler<BaseDataWithEvent> = ({
 }) => {
   sentryLogger.error("Error captured", err);
   if (isErrorEvent(err)) {
-    if (!isIgnoredError(err.message)) handleCodeError(err);
+    handleCodeError(err, rest.type);
     return;
   }
   if (isIExtendedErrorEvent(err)) {
@@ -45,8 +46,8 @@ function reportResourceError(
   rest: Omit<BaseDataWithEvent, "extra">,
 ): void {
   const { localName } = err.target;
-  const src = err.target.src ?? "";
-  const href = err.target.href ?? "";
+  const src = sanitizeUrl(err.target.src ?? "");
+  const href = sanitizeUrl(err.target.href ?? "");
   const resourceError: ResourceError = {
     ...rest,
     type: EventType.Resource,
@@ -56,16 +57,16 @@ function reportResourceError(
     href,
     message: `Failed to load ${localName}: ${src || href}`,
   };
-  breadcrumb.push({
-    ...resourceError,
-    userAction: event2breadcrumb(EventType.Resource),
-  });
   reportOncePerError(
     `${EventType.Resource}-${localName}-${src || href}`,
     () => {
       reporter.send(resourceError);
     },
   );
+  breadcrumb.push({
+    ...resourceError,
+    userAction: event2breadcrumb(EventType.Resource),
+  });
 }
 
 function reportRuntimeError(
@@ -76,7 +77,6 @@ function reportRuntimeError(
   if (isIgnoredError(message)) return;
   reportBaseError({
     ...rest,
-    type: EventType.Error,
     name,
     message,
     extra: stack || err,
@@ -88,11 +88,12 @@ function reportUnknownError(
   rest: Omit<BaseDataWithEvent, "extra">,
 ): void {
   const message =
-    typeof err === "object" && err !== null ? stringify(err) : String(err);
+    typeof err === "object" && err !== null
+      ? describeTelemetry(err)
+      : String(err);
   if (isIgnoredError(message)) return;
   reportBaseError({
     ...rest,
-    type: EventType.Error,
     name: "Unknown Error",
     message,
     extra: err,
@@ -101,14 +102,14 @@ function reportUnknownError(
 
 function reportBaseError(data: BaseDataWithEvent): void {
   const payload: BaseDataWithEvent = { ...data, status: Status.Error };
-  breadcrumb.push({
-    ...payload,
-    userAction: event2breadcrumb(EventType.Error),
-  });
   reportOncePerError(
-    `${EventType.Error}-${payload.name}-${payload.message}`,
+    `${data.type}-${payload.name}-${payload.message}-${typeof payload.extra === "string" ? payload.extra.slice(0, 512) : ""}`,
     () => {
       reporter.send(payload);
     },
   );
+  breadcrumb.push({
+    ...payload,
+    userAction: event2breadcrumb(data.type),
+  });
 }

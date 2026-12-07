@@ -7,36 +7,30 @@ const SESSION_ID_KEY = "yukino_sentry_session_id";
 let memoryDeviceId: string | undefined;
 let memorySessionId: string | undefined;
 
-export function getDeviceId(): string {
-  if (!isBrowserRuntime()) {
-    memoryDeviceId ??= generateUUID();
-    return memoryDeviceId;
-  }
-  try {
-    let deviceId = localStorage.getItem(DEVICE_ID_KEY);
-    if (!deviceId) {
-      deviceId = generateUUID();
-      localStorage.setItem(DEVICE_ID_KEY, deviceId);
+function loadId(
+  storage: "localStorage" | "sessionStorage",
+  key: string,
+): string {
+  const id = generateUUID();
+  if (isBrowserRuntime()) {
+    try {
+      const store = globalThis[storage];
+      const persisted = store.getItem(key);
+      if (persisted) return persisted;
+      store.setItem(key, id);
+    } catch {
+      // Retain an in-memory ID when browser storage is unavailable.
     }
-    return deviceId;
-  } catch {
-    return generateUUID();
   }
+  return id;
+}
+
+export function getDeviceId(): string {
+  memoryDeviceId ??= loadId("localStorage", DEVICE_ID_KEY);
+  return memoryDeviceId;
 }
 
 export function getSessionId(): string {
-  if (!isBrowserRuntime()) {
-    memorySessionId ??= generateUUID();
-    return memorySessionId;
-  }
-  try {
-    let sessionId = sessionStorage.getItem(SESSION_ID_KEY);
-    if (!sessionId) {
-      sessionId = generateUUID();
-      sessionStorage.setItem(SESSION_ID_KEY, sessionId);
-    }
-    return sessionId;
-  } catch {
-    return generateUUID();
-  }
+  memorySessionId ??= loadId("sessionStorage", SESSION_ID_KEY);
+  return memorySessionId;
 }

@@ -6,15 +6,15 @@ import {
 
 import { getBaseData, noop, sentry, sentryLogger } from "../../utils";
 import type { Cleanup } from "../../utils/decorate-prop.js";
-import { z } from "zod";
+import { MAX_REPORT_BYTES } from "../../protocol.js";
 
 let pakoInstance: typeof import("pako") | null = null;
 
-const recordEventSchema = z.looseObject({
-  timestamp: z.number(),
-});
-
-type RecordEvent = z.infer<typeof recordEventSchema>;
+interface RecordEvent {
+  timestamp: number;
+  type: number;
+  json: string;
+}
 
 type RrwebRecordOptions = NonNullable<
   Parameters<typeof import("@rrweb/record").record>[0]
@@ -54,6 +54,7 @@ function base64ToBytes(value: string): Uint8Array {
 export async function recorder(
   reporter: DataReporter,
   recordOptions: ScreenRecordPrivacyOptions = {},
+  signal?: AbortSignal,
 ): Promise<Cleanup> {
   sentryLogger.info("Initializing web recorder...");
   try {
@@ -62,19 +63,43 @@ export async function recorder(
       import("pako"),
     ]);
 
+    if (signal?.aborted) return noop;
     pakoInstance = pako.default;
     const recordWindow: RecordEvent[] = [];
+    let windowLength = 0;
+    const maxWindowLength = 1024 * 1024;
+    const maxEvents = 1000;
 
-    const pruneWindow = (currentTimestamp: number) => {
-      const minTimestamp =
-        currentTimestamp - sentry.options.screenRecordDurationMs;
-      while (
-        recordWindow.length > 0 &&
-        recordWindow[0].timestamp < minTimestamp
-      ) {
-        recordWindow.shift();
+    function discardWindow(): void {
+      recordWindow.length = 0;
+      windowLength = 0;
+    }
+
+    function appendEvent(event: RecordEvent): void {
+      if (event.type === 2) {
+        const minTimestamp =
+          event.timestamp - sentry.options.screenRecordDurationMs;
+        const checkout = recordWindow.findLastIndex(
+          (item) => item.type === 2 && item.timestamp <= minTimestamp,
+        );
+        const first =
+          checkout > 0 && recordWindow[checkout - 1]?.type === 4
+            ? checkout - 1
+            : checkout;
+        if (first > 0) {
+          for (const removed of recordWindow.splice(0, first))
+            windowLength -= removed.json.length;
+        }
       }
-    };
+      if (
+        windowLength + event.json.length > maxWindowLength ||
+        recordWindow.length >= maxEvents
+      )
+        discardWindow();
+      if (event.json.length > maxWindowLength) return;
+      recordWindow.push(event);
+      windowLength += event.json.length;
+    }
 
     const stopRecord = record({
       maskAllInputs: true,
@@ -83,25 +108,36 @@ export async function recorder(
       inlineImages: false,
       ...recordOptions,
       emit(e) {
-        const result = recordEventSchema.safeParse(e);
-        if (!result.success) {
-          return;
-        }
-        recordWindow.push(result.data);
-        pruneWindow(result.data.timestamp);
-        if (sentry.shouldScreenRecord && recordWindow.length > 0) {
+        if (signal?.aborted || !Number.isFinite(e.timestamp)) return;
+        try {
+          const json = JSON.stringify(e);
+          appendEvent({ timestamp: e.timestamp, type: e.type, json });
+          if (
+            !sentry.shouldScreenRecord ||
+            !recordWindow.some((event) => event.type === 2)
+          )
+            return;
+          sentry.shouldScreenRecord = false;
+          const checkout = recordWindow.findIndex((item) => item.type === 2);
+          const first =
+            checkout > 0 && recordWindow[checkout - 1]?.type === 4
+              ? checkout - 1
+              : checkout;
+          const frames = recordWindow.slice(first);
+          const event = zip(
+            "[" + frames.map((item) => item.json).join(",") + "]",
+          );
+          if (event.length > MAX_REPORT_BYTES - 8192) return;
           const screenRecordData: ScreenRecordData = {
             ...getBaseData(),
             name: "ScreenRecord",
             type: EventType.ScreenRecord,
-            event: zip(recordWindow),
-            eventCount: recordWindow.length,
+            event,
+            eventCount: frames.length,
           };
-          sentryLogger.success("Screen record window packaged and sent", {
-            eventCount: screenRecordData.eventCount,
-          });
-          reporter.send(screenRecordData);
-          sentry.shouldScreenRecord = false;
+          void reporter.send(screenRecordData);
+        } catch {
+          // Recording must not interfere with the application.
         }
       },
       checkoutEveryNms: sentry.options.screenRecordDurationMs,
@@ -113,10 +149,9 @@ export async function recorder(
   }
 }
 
-function zip(data: unknown): string {
-  if (!data || !pakoInstance) return "";
-  const jsonStr = JSON.stringify(data);
-  const gzippedArr = pakoInstance.gzip(jsonStr);
+function zip(json: string): string {
+  if (!pakoInstance) return "";
+  const gzippedArr = pakoInstance.gzip(json);
   return bytesToBase64(gzippedArr);
 }
 

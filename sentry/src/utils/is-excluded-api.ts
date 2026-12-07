@@ -1,3 +1,4 @@
+import { testPattern } from "./test-pattern.js";
 import sentry from "./sentry.js";
 
 function isExcludedApi(api: string) {
@@ -7,7 +8,7 @@ function isExcludedApi(api: string) {
         return true;
       }
     } else {
-      if (excludedApi.test(api)) {
+      if (testPattern(excludedApi, api)) {
         return true;
       }
     }

@@ -9,7 +9,7 @@ function decorateProp<T extends object, K extends keyof T>(
   const propVal = decorator(oldPropVal);
   obj[propKey] = propVal;
   return () => {
-    obj[propKey] = oldPropVal;
+    if (obj[propKey] === propVal) obj[propKey] = oldPropVal;
   };
 }
 

@@ -1,3 +1,4 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataReporter } from "@/reporter/index.js";
@@ -11,7 +12,6 @@ function createPayload(): ReportPayloadAll {
     traceId: "trace-payload",
     type: EventType.Custom,
     name: "CustomEvent",
-    time: "2026-01-01T00:00:00.000Z",
     timestamp: 1,
     message: "custom event",
     status: Status.OK,
@@ -32,9 +32,9 @@ describe("DataReporter", () => {
     });
   });
 
-  it("flushes immediately through sendBeacon when payload is below size limit", async () => {
+  it("flushes immediately through fetch when payload is below size limit", async () => {
     const dsn = "/api/log";
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({ ...DEFAULT_OPTIONS, dsn, cacheMaxLength: 10 });
 
     const reporter = new DataReporter();
@@ -45,7 +45,7 @@ describe("DataReporter", () => {
   });
 
   it("drops payloads by sample rate before transport selection", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -58,28 +58,40 @@ describe("DataReporter", () => {
     expect(sendBeacon).not.toHaveBeenCalled();
   });
 
-  it("falls back to fetch when beacon fails even for small batches", async () => {
+  it("uses Beacon for the page-exit flush within the byte budget", async () => {
+    const transport = captureReports();
+    const beacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
+    const reporter = new DataReporter();
+    await reporter.send(createPayload());
+    reporter.flushOnPageHide();
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(transport).not.toHaveBeenCalled();
+    reporter.dispose();
+  });
+
+  it("falls back to keepalive fetch when a page-exit Beacon is rejected", async () => {
     const fetch = vi.fn(() =>
       Promise.resolve(new Response(null, { status: 204 })),
     );
     vi.spyOn(navigator, "sendBeacon").mockReturnValue(false);
     vi.stubGlobal("fetch", fetch);
-    sentry.setOptions({
-      ...DEFAULT_OPTIONS,
-      dsn: "/api/log",
-    });
+    sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log" });
 
     const reporter = new DataReporter();
-    await reporter.send(createPayload(), true);
+    await reporter.send(createPayload());
+    reporter.flushOnPageHide();
+    await reporter.flush();
 
     expect(fetch).toHaveBeenCalledWith(
       "/api/log",
       expect.objectContaining({ method: "POST", keepalive: true }),
     );
+    reporter.dispose();
   });
 
   it("drops data when beforeSend returns false", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -93,7 +105,7 @@ describe("DataReporter", () => {
   });
 
   it("drops a batch when beforeSendBatch returns false", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -108,7 +120,7 @@ describe("DataReporter", () => {
 
   it("calls afterSend with the final batch", async () => {
     const afterSend = vi.fn();
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    captureReports();
     sentry.setOptions({ ...DEFAULT_OPTIONS, dsn: "/api/log", afterSend });
 
     const reporter = new DataReporter();

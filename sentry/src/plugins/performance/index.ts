@@ -9,16 +9,15 @@ import { getNavigationTimingData } from "./navigation-timing.js";
 import { getWebVitals } from "./perf.js";
 import { supportsPerformanceEntryType } from "./performance-observer-support.js";
 import { observeResourceElementFallback } from "./resource-element-fallback.js";
-import {
-  getInitialResourceListData,
-  observeResourceTimings,
-} from "./resource-timing.js";
+import { observeResourceTimings } from "./resource-timing.js";
 
 class PerformancePlugin extends SentryPlugin {
   private cleanups: Cleanup[] = [];
+  private generation = 0;
 
   init(): void {
-    this.cleanups.push(this.startWebVitals());
+    const generation = ++this.generation;
+    this.cleanups.push(this.startWebVitals(generation));
     this.cleanups.push(this.observeLongTasks());
     this.cleanups.push(observeResourceTimings((data) => this.report(data)));
     this.cleanups.push(
@@ -26,14 +25,15 @@ class PerformancePlugin extends SentryPlugin {
     );
     this.cleanups.push(
       this.onPageReady(() => {
-        this.reportPageLoadTimings();
+        if (generation === this.generation) this.reportPageLoadTimings();
       }),
     );
-    void this.reportMemory();
+    void this.reportMemory(generation).catch(noop);
   }
 
   destroy(): void {
-    this.cleanups.toReversed().forEach((cleanup) => {
+    this.generation++;
+    this.cleanups.reverse().forEach((cleanup) => {
       cleanup();
     });
     this.cleanups = [];
@@ -43,10 +43,10 @@ class PerformancePlugin extends SentryPlugin {
     reporter.send(data);
   }
 
-  private startWebVitals(): Cleanup {
+  private startWebVitals(generation: number): Cleanup {
     try {
       return getWebVitals((data: PerformanceData) => {
-        this.report(data);
+        if (generation === this.generation) this.report(data);
       });
     } catch {
       return noop;
@@ -62,7 +62,15 @@ class PerformancePlugin extends SentryPlugin {
         ...getBaseData(),
         name: "LongTask",
         type: EventType.Performance,
-        longTasks: entryList.getEntries(),
+        longTasks: entryList
+          .getEntries()
+          .slice(0, 50)
+          .map((entry) => ({
+            name: entry.name,
+            entryType: entry.entryType,
+            startTime: Math.round(entry.startTime),
+            duration: Math.round(entry.duration),
+          })),
       };
       this.report(longTaskData);
     });
@@ -91,10 +99,9 @@ class PerformancePlugin extends SentryPlugin {
     if (navigationTimingData) {
       this.report(navigationTimingData);
     }
-    this.report(getInitialResourceListData());
   }
 
-  private async reportMemory(): Promise<void> {
+  private async reportMemory(generation: number): Promise<void> {
     if (
       "performance" in globalThis &&
       "measureUserAgentSpecificMemory" in globalThis.performance &&
@@ -108,7 +115,7 @@ class PerformancePlugin extends SentryPlugin {
         message: "performance.measureUserAgentSpecificMemory",
         memory: await globalThis.performance.measureUserAgentSpecificMemory(),
       };
-      this.report(memoryData);
+      if (generation === this.generation) this.report(memoryData);
     }
   }
 }

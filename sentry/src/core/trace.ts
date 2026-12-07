@@ -1,3 +1,4 @@
+import { testPattern } from "../utils/test-pattern.js";
 import type { TraceContext } from "../types/index.js";
 import { isBrowserRuntime } from "../utils/runtime.js";
 import sentry from "../utils/sentry.js";
@@ -67,7 +68,6 @@ export function getTraceContext(): TraceContext {
 }
 
 function isSameOriginUrl(url: string): boolean {
-  if (url.startsWith("/")) return true;
   const location = globalThis.location;
   if (!location) return false;
   try {
@@ -81,7 +81,9 @@ export function shouldPropagateTrace(url: string): boolean {
   const targets = sentry.options.tracePropagationTargets;
   if (targets) {
     return targets.some((target) =>
-      typeof target === "string" ? url.includes(target) : target.test(url),
+      typeof target === "string"
+        ? url.includes(target)
+        : testPattern(target, url),
     );
   }
   if (!isBrowserRuntime()) return true;

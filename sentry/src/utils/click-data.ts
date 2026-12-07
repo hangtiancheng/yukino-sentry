@@ -6,12 +6,10 @@ const reservedKeys = new Set(["msg", "ev", "view"]);
 interface DeclarativeClickData {
   readonly ev: string;
   readonly msg: string;
-  readonly triggerPageUrl: string;
   readonly x: number;
   readonly y: number;
   readonly params: Readonly<Record<string, string | null>>;
   readonly elementPath: string;
-  readonly triggerTime: number;
 }
 
 function getElementPath(target: EventTarget | null): HTMLElement[] {
@@ -53,10 +51,7 @@ function getMessage(target: HTMLElement): string {
   if (selfTitle) {
     return selfTitle;
   }
-  const text = target.textContent?.trim();
-  return (
-    text || target.getAttribute("aria-label") || target.tagName.toLowerCase()
-  );
+  return target.getAttribute("aria-label") || target.tagName.toLowerCase();
 }
 
 function findAttribute(
@@ -130,11 +125,9 @@ export function getDeclarativeClickData(
   return {
     ev: getEventId(fallbackPath),
     msg: getMessage(trackingTarget),
-    triggerPageUrl: location.href,
     x: left + scrollLeft,
     y: top + scrollTop,
     params: getParams(fallbackPath),
     elementPath: dom2str(trackingTarget),
-    triggerTime: Date.now(),
   };
 }

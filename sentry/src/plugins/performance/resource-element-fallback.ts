@@ -1,4 +1,5 @@
 import { type PerformanceResourceTiming } from "../../types";
+import { sanitizeUrl } from "../../utils/telemetry-url.js";
 import { noop } from "../../utils";
 import type { Cleanup } from "../../utils/decorate-prop.js";
 import {
@@ -15,12 +16,6 @@ type PerformanceReporter = (
 
 const observedElementNames = new Set(["IMG", "SCRIPT", "LINK"]);
 
-interface ElementListener {
-  readonly element: ResourceElement;
-  readonly eventName: "load" | "error";
-  readonly listener: EventListener;
-}
-
 function createFallbackResourceTiming(
   url: string,
   initiatorType: string,
@@ -30,7 +25,7 @@ function createFallbackResourceTiming(
       ? Math.round(globalThis.performance.now())
       : Date.now();
   return {
-    name: url,
+    name: sanitizeUrl(url),
     initiatorType,
     startTime,
     responseEnd: startTime,
@@ -59,7 +54,7 @@ function isResourceElement(node: Node): node is ResourceElement {
 function findLatestResource(url: string): PerformanceResourceTiming | null {
   return (
     getResourceList()
-      .filter((entry) => entry.name === url)
+      .filter((entry) => entry.name === sanitizeUrl(url))
       .at(-1) ?? null
   );
 }
@@ -75,13 +70,17 @@ export function observeResourceElementFallback(
     return noop;
   }
 
-  const listeners: ElementListener[] = [];
+  const listeners = new Map<ResourceElement, EventListener>();
   const reportedUrls = new Set<string>();
 
   const reportElement = (element: ResourceElement): void => {
     const url = getElementUrl(element);
     if (!url || reportedUrls.has(url) || isSdkReportUrl(url)) {
       return;
+    }
+    if (reportedUrls.size >= 500) {
+      const oldest = reportedUrls.keys().next().value;
+      if (oldest !== undefined) reportedUrls.delete(oldest);
     }
     reportedUrls.add(url);
     const resource =
@@ -90,14 +89,28 @@ export function observeResourceElementFallback(
     onReport(createResourceTimingData(resource));
   };
 
+  const removeListener = (
+    element: ResourceElement,
+    listener: EventListener,
+  ): void => {
+    element.removeEventListener("load", listener);
+    element.removeEventListener("error", listener);
+    listeners.delete(element);
+  };
+
   const observeElement = (element: ResourceElement): void => {
+    if (listeners.has(element)) return;
+    if (listeners.size >= 500) {
+      const oldest = listeners.entries().next().value;
+      if (oldest) removeListener(...oldest);
+    }
     const listener = () => {
+      removeListener(element, listener);
       reportElement(element);
     };
-    element.addEventListener("load", listener, { once: true });
-    element.addEventListener("error", listener, { once: true });
-    listeners.push({ element, eventName: "load", listener });
-    listeners.push({ element, eventName: "error", listener });
+    element.addEventListener("load", listener);
+    element.addEventListener("error", listener);
+    listeners.set(element, listener);
   };
 
   const observer = new globalThis.MutationObserver((mutationList) => {
@@ -116,8 +129,6 @@ export function observeResourceElementFallback(
 
   return () => {
     observer.disconnect();
-    listeners.forEach(({ element, eventName, listener }) => {
-      element.removeEventListener(eventName, listener);
-    });
+    listeners.forEach((listener, element) => removeListener(element, listener));
   };
 }

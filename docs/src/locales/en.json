@@ -90,7 +90,7 @@
       },
       "offlineResilient": {
         "title": "Built for bad networks",
-        "description": "Events batch and flush via sendBeacon or fetch, persist to localStorage while offline with a bounded queue, and replay automatically once your endpoint recovers."
+        "description": "Events share repeated context in compact batches, retry delivery with backoff, and recover from a bounded browser cache."
       },
       "pluginSystem": {
         "title": "Hooks & plugins",
@@ -169,7 +169,7 @@
       },
       "offline": {
         "question": "What happens on flaky connections?",
-        "answer": "Events batch in memory and persist to localStorage while offline, capped at a maximum queue length. The reporter flushes via sendBeacon or fetch, probes your dsn for recovery after failures, and replays the cache when the network returns."
+        "answer": "The SDK waits for a Fetch response during normal delivery, retries temporary failures, and uses Beacon or keepalive Fetch on browser page exit. A bounded browser cache restores pending reports on startup."
       },
       "license": {
         "question": "Is it open source?",

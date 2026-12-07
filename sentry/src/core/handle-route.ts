@@ -4,6 +4,7 @@ import {
   type RouteData,
   type EventHandler,
 } from "../types";
+import { sanitizeUrl } from "../utils/telemetry-url.js";
 import { UNKNOWN } from "../constants";
 import { event2breadcrumb } from "../utils";
 import breadcrumb from "./breadcrumb.js";
@@ -18,11 +19,11 @@ export const handleHistory: EventHandler<RouteData> = ({
   to,
   ...rest
 }: RouteData) => {
-  const routeChange = `${from} => ${to}`;
+  const routeChange = `${sanitizeUrl(from)} => ${sanitizeUrl(to)}`;
   const routeData: RouteData = {
     ...rest,
     name: routeChange,
-    message: routeChange,
+    message: "",
     type: EventType.History,
     from,
     to,
@@ -40,11 +41,11 @@ export const handleHashChange: EventHandler<BaseDataWithEvent> = ({
 }: BaseDataWithEvent) => {
   const from = isHashChangeEvent(extra) ? extra.oldURL : UNKNOWN;
   const to = isHashChangeEvent(extra) ? extra.newURL : UNKNOWN;
-  const pathChange = `${from} => ${to}`;
+  const pathChange = `${sanitizeUrl(from)} => ${sanitizeUrl(to)}`;
   const routeData: RouteData = {
     ...rest,
     name: pathChange,
-    message: pathChange,
+    message: "",
     type: EventType.HashChange,
     from,
     to,

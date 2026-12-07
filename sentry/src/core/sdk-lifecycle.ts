@@ -2,6 +2,7 @@ import { DEFAULT_OPTIONS } from "../constants/index.js";
 import type { SentryPlugin } from "../types/index.js";
 import { sentry, sentryLogger } from "../utils/index.js";
 import type { Cleanup } from "../utils/decorate-prop.js";
+import { clearErrorDedup } from "./error-dedup.js";
 import breadcrumb from "./breadcrumb.js";
 import { optionsSchema, type InitOptions } from "./options-schema.js";
 import { destroyPlugins, registerPlugin } from "./plugin-registry.js";
@@ -10,7 +11,6 @@ import { resetReporter } from "../reporter/index.js";
 
 export interface SdkLifecycleHooks {
   setup: () => Cleanup;
-  onInitialized?: () => void;
 }
 
 export interface SdkLifecycle {
@@ -33,8 +33,9 @@ export function createSdkLifecycle(hooks: SdkLifecycleHooks): SdkLifecycle {
     cleanupSetup = null;
     destroyBatchErrorManager();
     resetReporter();
+    sentry.setOptions({ dsn: "", disabled: true });
     breadcrumb.clear();
-    sentry.codeErrors.clear();
+    clearErrorDedup();
     sentry.shouldScreenRecord = false;
   }
 
@@ -72,7 +73,6 @@ export function createSdkLifecycle(hooks: SdkLifecycleHooks): SdkLifecycle {
     });
     breadcrumb.capacity = sentry.options.maxBreadcrumbs;
     cleanupSetup = hooks.setup();
-    hooks.onInitialized?.();
   }
 
   function enablePlugin(...plugins: SentryPlugin[]): void {

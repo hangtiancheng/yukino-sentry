@@ -1,12 +1,14 @@
 import { createContext, useContext } from "react";
-import type { LogFileInfo, ReportEvent } from "./log-types";
+import type { EventSource, LogFileInfo, ReportEvent } from "./log-types";
 
 export const REFRESH_CHOICES = [
-  { value: "5000", label: "Refresh every 5s" },
-  { value: "15000", label: "Refresh every 15s" },
-  { value: "60000", label: "Refresh every 1min" },
-  { value: "0", label: "Pause auto-refresh" },
+  { value: "5000", label: "Every 5s" },
+  { value: "15000", label: "Every 15s" },
+  { value: "60000", label: "Every minute" },
+  { value: "0", label: "Refresh paused" },
 ] as const;
+
+export type SourceFilter = "all" | EventSource;
 
 export interface LogsContextValue {
   files: LogFileInfo[];
@@ -15,6 +17,9 @@ export interface LogsContextValue {
   refreshMs: number;
   setRefreshMs: (ms: number) => void;
   events: ReportEvent[];
+  allEvents: ReportEvent[];
+  source: SourceFilter;
+  setSource: (source: SourceFilter) => void;
   loading: boolean;
   error: string | null;
   lastUpdated: number | null;

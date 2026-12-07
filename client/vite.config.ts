@@ -1,8 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import pageRoutes from "./plugins/vite-plugin-page-routes";
-import reactDisplayName from "./plugins/vite-plugin-react-display-name";
+import nodeProbe from "./plugins/vite-plugin-node-probe.ts";
+import pageRoutes from "./plugins/vite-plugin-page-routes.ts";
+import reactDisplayName from "./plugins/vite-plugin-react-display-name.ts";
 import { mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -38,9 +39,20 @@ function moveSourcemaps(): Plugin {
   };
 }
 
-export default defineConfig({
+const collectorUrl =
+  process.env.SENTRY_COLLECTOR_URL ?? "http://localhost:8088";
+const proxy = {
+  "/api": { target: collectorUrl, changeOrigin: true },
+  "/static": { target: collectorUrl, changeOrigin: true },
+};
+
+export default defineConfig(({ command, isPreview }) => ({
+  define: {
+    __SENTRY_DEMO__: JSON.stringify(command === "serve" && !isPreview),
+  },
   plugins: [
     pageRoutes(),
+    nodeProbe(collectorUrl),
     reactDisplayName(),
     react(),
     tailwindcss(),
@@ -57,10 +69,6 @@ export default defineConfig({
   build: {
     sourcemap: "hidden",
   },
-  server: {
-    proxy: {
-      "/api": { target: "http://localhost:8088", changeOrigin: true },
-      "/static": { target: "http://localhost:8088", changeOrigin: true },
-    },
-  },
-});
+  server: { proxy, hmr: { overlay: false } },
+  preview: { proxy },
+}));

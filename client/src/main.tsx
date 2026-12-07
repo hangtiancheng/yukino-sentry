@@ -11,20 +11,20 @@ import {
 import { exposurePlugin } from "./lib/exposure";
 import { startErrorSeeder } from "./crash/seeder";
 
-document.documentElement.classList.toggle(
-  "dark",
-  localStorage.getItem("dashboard-theme") !== "light",
-);
-
 init({
   dsn: "/api/log",
-  debug: true,
+  projectId: "dashboard-browser",
   enableHttpPerformance: true,
-  excludeAPIs: [/\/api\/logs\//],
+  excludeAPIs: [/^\/api\/logs\//],
 });
 enablePlugin(new PerformancePlugin(), new ScreenRecordPlugin(), exposurePlugin);
 
-startErrorSeeder();
+if (__SENTRY_DEMO__) {
+  const stop = startErrorSeeder();
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) stop();
+  });
+}
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("#root element is missing in index.html");

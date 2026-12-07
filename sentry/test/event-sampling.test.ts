@@ -1,9 +1,11 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
 import { optionsSchema } from "@/core/options-schema.js";
 import { DataReporter } from "@/reporter/index.js";
-import { reportDataListSchema } from "@/reporter/report-data-schema.js";
+import { encodeReportBatch } from "@/protocol.js";
+import { offlineKey, readReports } from "./report-payloads.js";
 import { runBeforeReportHook } from "@/reporter/report-data.js";
 import { EventType, Status } from "@/types/index.js";
 import { getBaseData, sentry } from "@/utils/index.js";
@@ -39,7 +41,7 @@ describe("per-event sampling", () => {
     "independently admits and rejects %s",
     async (type) => {
       reporter = undefined;
-      const beacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+      const beacon = captureReports();
       const random = vi.spyOn(Math, "random").mockReturnValue(0.2);
       sentry.setOptions({
         ...DEFAULT_OPTIONS,
@@ -52,7 +54,7 @@ describe("per-event sampling", () => {
       const body = beacon.mock.calls[0]?.[1];
       if (typeof body !== "string")
         throw new Error("Expected serialized events");
-      const events = reportDataListSchema.parse(JSON.parse(body));
+      const events = readReports(body);
       expect(events[0]?.sampleRate).toBe(0.25);
       random.mockReturnValue(0.8);
       await send(type);
@@ -64,7 +66,7 @@ describe("per-event sampling", () => {
     "retains the legacy fallback for %s",
     async (type) => {
       reporter = undefined;
-      const beacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+      const beacon = captureReports();
       const random = vi.spyOn(Math, "random").mockReturnValue(0.8);
       sentry.setOptions({
         ...DEFAULT_OPTIONS,
@@ -81,7 +83,7 @@ describe("per-event sampling", () => {
 
   it("keeps PV at full collection while sampling performance and recording", async () => {
     reporter = undefined;
-    const beacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const beacon = captureReports();
     vi.spyOn(Math, "random").mockReturnValue(0.8);
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
@@ -102,7 +104,7 @@ describe("per-event sampling", () => {
 
   it("never admits a zero-rate event even when the random value is zero", async () => {
     reporter = undefined;
-    const beacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const beacon = captureReports();
     vi.spyOn(Math, "random").mockReturnValue(0);
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
@@ -140,7 +142,7 @@ describe("per-event sampling", () => {
         dsn: "/api/log",
         tracesSampleRate: 0.4,
       });
-      const data = await runBeforeReportHook("offline-test", {
+      const data = await runBeforeReportHook({
         ...getBaseData(),
         type: EventType.PV,
         pageViewKind: "visit",
@@ -153,22 +155,18 @@ describe("per-event sampling", () => {
       if (!withMetadata) {
         delete data.sampleRate;
         delete data.pageViewKind;
-        delete data.payload.pageViewKind;
       }
-      localStorage.setItem(
-        DEFAULT_OPTIONS.offlineCacheKey,
-        JSON.stringify([data]),
-      );
+      localStorage.setItem(offlineKey(), encodeReportBatch([data]));
       sentry.setOptions({ tracesSampleRate: 0 });
-      const beacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+      const beacon = captureReports();
       reporter = new DataReporter();
       await reporter.flush();
       const body = beacon.mock.calls[0]?.[1];
       if (typeof body !== "string")
         throw new Error("Expected serialized events");
-      const events = reportDataListSchema.parse(JSON.parse(body));
+      const events = readReports(body);
       expect(events).toHaveLength(1);
-      expect(events[0]?.sampleRate).toBe(withMetadata ? 0.4 : undefined);
+      expect(events[0]?.sampleRate).toBe(withMetadata ? 0.4 : 1);
       expect(events[0]?.pageViewKind).toBe(withMetadata ? "visit" : undefined);
     },
   );

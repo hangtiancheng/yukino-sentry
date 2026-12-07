@@ -1,3 +1,4 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { record } from "@rrweb/record";
 
@@ -67,7 +68,7 @@ describe("plugin public surface", () => {
     });
     vi.useFakeTimers();
     vi.setSystemTime(1_000);
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -78,9 +79,9 @@ describe("plugin public surface", () => {
     const plugin = new ExposurePlugin();
     enablePlugin(plugin);
     plugin.observe({ target, threshold: 0.5, params: { id: "hero" } });
-    FakeIntersectionObserver.instances[0]?.emit(target, true);
+    FakeIntersectionObserver.instances[0]?.emit(target, true, 0);
     vi.setSystemTime(1_120);
-    FakeIntersectionObserver.instances[0]?.emit(target, false);
+    FakeIntersectionObserver.instances[0]?.emit(target, false, 120);
     await Promise.resolve();
 
     const payload = findPayload(
@@ -121,7 +122,7 @@ describe("plugin public surface", () => {
   });
 
   it("packages a rolling screen record window and exposes a decoder", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",

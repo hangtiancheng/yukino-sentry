@@ -1,9 +1,11 @@
+import { captureReports } from "./report-payloads.js";
+let captured: ReturnType<typeof captureReports>;
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h } from "vue";
 import type { ErrorInfo, ReactNode } from "react";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
-import { destroy } from "@/index.js";
+import { destroy, flush } from "@/index.js";
 import { ReactErrorBoundary } from "@/react.js";
 import { EventType } from "@/types/index.js";
 import { sentry } from "@/utils/index.js";
@@ -13,7 +15,7 @@ import { findPayload, getPayloads } from "./report-payloads.js";
 function getFrameworkPayload(
   name: string,
 ): Readonly<Record<string, unknown>> | null {
-  const sendBeacon = vi.mocked(navigator.sendBeacon);
+  const sendBeacon = captured;
   return findPayload(sendBeacon.mock.calls.flatMap(getPayloads), name);
 }
 
@@ -25,7 +27,7 @@ describe("framework integrations", () => {
   });
 
   it("chains Vue error handlers and reports Vue context", async () => {
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    captured = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -39,7 +41,7 @@ describe("framework integrations", () => {
     const handler = app.config.errorHandler;
     expect(typeof handler).toBe("function");
     handler?.(new Error("vue boom"), null, "render");
-    await Promise.resolve();
+    await flush();
 
     const payload = getFrameworkPayload("Error");
     expect(originalHandler).toHaveBeenCalledWith(
@@ -56,7 +58,7 @@ describe("framework integrations", () => {
 
   it("reports React errors and renders fallback content", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    captured = captureReports();
     sentry.setOptions({
       ...DEFAULT_OPTIONS,
       dsn: "/api/log",
@@ -72,7 +74,7 @@ describe("framework integrations", () => {
 
     boundary.componentDidCatch(new Error("react boom"), errorInfo);
     boundary.state = { error: new Error("react boom"), errorInfo };
-    await Promise.resolve();
+    await flush();
 
     expect(boundary.render()).toBe("react boom:ComponentStack");
     expect(getFrameworkPayload("Error")).toMatchObject({

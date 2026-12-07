@@ -1,60 +1,107 @@
 import { Suspense } from "react";
-import { Link, NavLink, Outlet, useRoutes } from "react-router-dom";
 import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useRoutes,
+} from "react-router-dom";
+import {
+  Activity,
   Bug,
+  ChevronRight,
   Gauge,
   Globe,
   LayoutDashboard,
   MousePointerClick,
 } from "lucide-react";
+
 import { routes } from "./generated/routes";
 import { LogsProvider } from "@/lib/logs-context";
+import { useLogs } from "@/lib/use-logs";
 import { LogControls } from "@/components/log-controls";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { RandomCrash } from "./crash";
 
-const NAV_ITEMS = [
-  { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/errors", label: "Error Monitoring", icon: Bug },
-  { to: "/network", label: "Network Requests", icon: Globe },
-  { to: "/performance", label: "Performance", icon: Gauge },
-  { to: "/behavior", label: "User Behavior", icon: MousePointerClick },
+const navItems = [
+  {
+    to: "/",
+    label: "Overview",
+    title: "Monitoring overview",
+    icon: LayoutDashboard,
+  },
+  {
+    to: "/errors",
+    label: "Errors",
+    title: "Error monitoring",
+    description:
+      "Inspect exceptions and stack traces across Browser and Node.js.",
+    icon: Bug,
+  },
+  {
+    to: "/network",
+    label: "Network",
+    title: "Network requests",
+    description: "Track request latency, status codes, and transport failures.",
+    icon: Globe,
+  },
+  {
+    to: "/performance",
+    label: "Performance",
+    title: "Performance",
+    description:
+      "Explore Web Vitals, navigation timings, and resource loading.",
+    icon: Gauge,
+  },
+  {
+    to: "/behavior",
+    label: "Behavior",
+    title: "User behavior",
+    description:
+      "See how users navigate, interact with, and spend time on your pages.",
+    icon: MousePointerClick,
+  },
 ];
 
 function Sidebar() {
   return (
-    <aside className="bg-sidebar text-sidebar-foreground fixed inset-y-0 left-0 z-10 flex w-56 flex-col border-r">
-      <div className="flex h-14 items-center border-b px-4">
-        <span className="text-sm font-semibold">Yukino Sentry</span>
-      </div>
-      <nav className="flex flex-1 flex-col gap-1 p-2">
-        {NAV_ITEMS.map((item) => (
+    <aside className="workspace-sidebar">
+      <Link
+        to="/"
+        className="workspace-brand"
+        aria-label="Yukino Sentry overview"
+      >
+        <span className="workspace-mark">
+          <Activity size={21} strokeWidth={2.4} />
+        </span>
+        <span className="workspace-brand-title">
+          Yukino <strong>Sentry</strong>
+          <small>Monitoring workspace</small>
+        </span>
+      </Link>
+      <nav className="workspace-navigation" aria-label="Monitoring">
+        {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === "/"}
-            yukino-sentry-ev={`nav-${item.to === "/" ? "overview" : item.to.slice(1)}`}
-            yukino-sentry-msg={`Navigate to ${item.label}`}
+            key={to}
+            to={to}
+            end={to === "/"}
+            aria-label={label}
+            yukino-sentry-ev={`nav-${to === "/" ? "overview" : to.slice(1)}`}
+            yukino-sentry-msg={`Navigate to ${label}`}
             className={({ isActive }) =>
-              cn(
-                "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
-                isActive &&
-                  "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
-              )
+              cn("workspace-link", isActive && "workspace-link-active")
             }
           >
-            <item.icon className="size-4" />
-            {item.label}
+            <Icon size={17} />
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
-      <div className="text-muted-foreground border-t p-3 text-xs">
-        Data source: logs/*.jsonl
-        <br />
-        Reported by @yukino.js/sentry
+      <div className="workspace-sidebar-foot">
+        <Activity size={15} />
+        <span>Browser &amp; Node.js</span>
       </div>
     </aside>
   );
@@ -62,20 +109,70 @@ function Sidebar() {
 
 function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 py-32">
-      <p className="text-6xl font-bold">404</p>
-      <p className="text-muted-foreground">Page not found</p>
-      <Button variant="outline" render={<Link to="/" />}>
-        Back to Overview
+    <section className="bg-card rounded-xl border py-24 text-center">
+      <h1 className="text-3xl font-semibold">Page not found</h1>
+      <Button className="mt-5" render={<Link to="/" />}>
+        Back to overview
       </Button>
-    </div>
+    </section>
   );
 }
 
 function PageFallback() {
   return (
-    <div className="flex items-center justify-center py-32">
+    <div
+      className="flex justify-center py-24"
+      role="status"
+      aria-label="Loading page"
+    >
       <Spinner className="size-6" />
+    </div>
+  );
+}
+
+function Workspace() {
+  const { pathname } = useLocation();
+  const { error, lastUpdated } = useLogs();
+  const page = navItems.find((item) => item.to === pathname);
+  return (
+    <div className="workspace-shell">
+      <Sidebar />
+      <div className="workspace-main">
+        <header className="workspace-header">
+          <div className="workspace-crumb">
+            <span>Monitoring</span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <strong>{page?.label ?? "Page"}</strong>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <span
+              className={cn("collector-status", error && "collector-error")}
+              role="status"
+              title={error ?? undefined}
+            >
+              <i />
+              {error
+                ? "Collector unavailable"
+                : lastUpdated
+                  ? "Collector connected"
+                  : "Connecting"}
+            </span>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="workspace-content">
+          {page?.description ? (
+            <div className="workspace-page-title">
+              <h1>{page.title}</h1>
+              <p>{page.description}</p>
+            </div>
+          ) : null}
+          <LogControls />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }
@@ -83,31 +180,12 @@ function PageFallback() {
 function Layout() {
   return (
     <LogsProvider>
-      <div className="bg-background text-foreground min-h-screen">
-        <Sidebar />
-        <div className="flex min-h-screen flex-col pl-56">
-          <header className="bg-background/80 sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b px-6 backdrop-blur">
-            <h1 className="text-muted-foreground text-sm font-medium">
-              Frontend Monitoring Dashboard
-            </h1>
-            <div className="flex items-center gap-2">
-              <LogControls />
-              <ThemeToggle />
-            </div>
-          </header>
-          <main className="flex-1 p-6">
-            <Suspense fallback={<PageFallback />}>
-              <Outlet />
-            </Suspense>
-          </main>
-        </div>
-        <RandomCrash />
-      </div>
+      <Workspace />
     </LogsProvider>
   );
 }
 
-function App() {
+export default function App() {
   return useRoutes([
     {
       element: <Layout />,
@@ -115,5 +193,3 @@ function App() {
     },
   ]);
 }
-
-export default App;

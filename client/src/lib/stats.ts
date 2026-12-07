@@ -22,15 +22,10 @@ const BEHAVIOR_TYPES = new Set([
   "Event hashchange",
 ]);
 
-export function isHttpPerfEvent(event: ReportEvent): boolean {
-  return event.type === "Performance" && event.name.startsWith("HTTP ");
-}
-
 export function categoryOf(event: ReportEvent): EventCategory {
   if (ERROR_TYPES.has(event.type)) return "error";
   if (HTTP_TYPES.has(event.type)) return "http";
-  if (event.type === "Performance")
-    return isHttpPerfEvent(event) ? "http" : "performance";
+  if (event.type === "Performance") return "performance";
   if (event.type === "PV") return "pv";
   if (BEHAVIOR_TYPES.has(event.type)) return "behavior";
   if (event.type === "ScreenRecord") return "record";
@@ -52,7 +47,7 @@ export function isErrorEvent(event: ReportEvent): boolean {
 }
 
 export function isHttpEvent(event: ReportEvent): boolean {
-  return categoryOf(event) === "http" && HTTP_TYPES.has(event.type);
+  return HTTP_TYPES.has(event.type);
 }
 
 export function isFailedHttp(event: ReportEvent): boolean {
@@ -60,11 +55,11 @@ export function isFailedHttp(event: ReportEvent): boolean {
 }
 
 export function isHttpRequestEvent(event: ReportEvent): boolean {
-  return isHttpEvent(event) || isHttpPerfEvent(event);
+  return isHttpEvent(event);
 }
 
 export function isPageViewEvent(event: ReportEvent): boolean {
-  return event.type === "PV" && event.name !== "PageDwell";
+  return event.type === "PV" && event.pageViewKind === "visit";
 }
 
 export interface TimelinePoint {

@@ -26,15 +26,8 @@ import {
 import { StatCard } from "@/components/stat-card";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { useLogs } from "@/lib/use-logs";
-import {
-  formatDateTime,
-  formatMs,
-  isHttpEvent,
-  isHttpPerfEvent,
-  shortUrl,
-} from "@/lib/stats";
+import { formatDateTime, formatMs, isHttpEvent, shortUrl } from "@/lib/stats";
 import type { ReportEvent } from "@/lib/log-types";
-import { z } from "zod";
 
 const statusConfig = {
   count: { label: "Count", color: "var(--chart-2)" },
@@ -52,11 +45,6 @@ function statusBadgeVariant(
   return "secondary";
 }
 
-const httpPerfExtraSchema = z.object({
-  method: z.string().optional().catch(undefined),
-  statusCode: z.number().optional().catch(undefined),
-});
-
 interface RequestRow {
   key: string;
   timestamp: number;
@@ -70,7 +58,7 @@ interface RequestRow {
 
 function toRequestRow(event: ReportEvent, index: number): RequestRow | null {
   const payload = event.payload;
-  const key = payload?.id ?? `${event.timestamp}-${index}`;
+  const key = event.id || `${event.timestamp}-${index}`;
   if (isHttpEvent(event)) {
     return {
       key,
@@ -81,21 +69,6 @@ function toRequestRow(event: ReportEvent, index: number): RequestRow | null {
       statusCode: payload?.statusCode,
       elapsedTime: payload?.elapsedTime,
       failed: event.status === "Error",
-    };
-  }
-  if (isHttpPerfEvent(event)) {
-    const extra = httpPerfExtraSchema.safeParse(payload?.extra);
-    return {
-      key,
-      timestamp: event.timestamp,
-      method:
-        (extra.success ? extra.data.method : undefined) ??
-        event.name.replace(/^HTTP /, ""),
-      transport: "http",
-      api: event.message,
-      statusCode: extra.success ? extra.data.statusCode : undefined,
-      elapsedTime: payload?.value,
-      failed: false,
     };
   }
   return null;

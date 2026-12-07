@@ -1,3 +1,4 @@
+import { SourceBadge } from "@/components/source-badge";
 import { useMemo, useState } from "react";
 import {
   Card,
@@ -42,7 +43,7 @@ const TYPE_TABS = [
 ] as const;
 
 function eventKey(event: ReportEvent, index: number): string {
-  return event.payload?.id ?? `${event.timestamp}-${index}`;
+  return event.id || `${event.timestamp}-${index}`;
 }
 
 const stackExtraSchema = z.object({ stack: z.string() });
@@ -100,11 +101,13 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
   const frames = event.sourcemap?.frames ?? [];
   const breadcrumbs = (event.breadcrumbs ?? []).slice(-20);
   const device = event.deviceInfo;
+  const runtime = event.runtime;
   const payload = event.payload;
 
   return (
     <div className="flex flex-col gap-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
+        <SourceBadge event={event} />
         <Badge variant="destructive">{event.type}</Badge>
         <Badge variant="outline">{event.name}</Badge>
         {payload?.batchError ? (
@@ -131,8 +134,14 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
             Resource: {shortUrl(payload.src, 60)}
           </span>
         ) : null}
-        <span className="truncate">Session: {payload?.sessionId ?? "-"}</span>
-        <span className="truncate">Device: {payload?.deviceId ?? "-"}</span>
+        {runtime && (
+          <span className="truncate">
+            Runtime: Node.js {runtime.version} ({runtime.platform}{" "}
+            {runtime.arch})
+          </span>
+        )}
+        <span className="truncate">Session: {event.sessionId ?? "-"}</span>
+        <span className="truncate">Device: {event.deviceId ?? "-"}</span>
         {event.traceId ? (
           <span className="col-span-2 truncate font-mono" title={event.traceId}>
             Trace: {event.traceId}
@@ -246,7 +255,7 @@ export default function ErrorsPage() {
   const affectedSessions = useMemo(() => {
     const set = new Set<string>();
     for (const event of errors) {
-      if (event.payload?.sessionId) set.add(event.payload.sessionId);
+      if (event.sessionId) set.add(event.sessionId);
     }
     return set.size;
   }, [errors]);
@@ -339,6 +348,7 @@ export default function ErrorsPage() {
                       {formatDateTime(event.timestamp)}
                     </td>
                     <td className="p-2 align-middle whitespace-nowrap">
+                      <SourceBadge event={event} />{" "}
                       <Badge variant="destructive">{event.type}</Badge>
                     </td>
                     <td className="max-w-0 p-2 align-middle whitespace-nowrap">

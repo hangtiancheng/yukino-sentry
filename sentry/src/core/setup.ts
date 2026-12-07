@@ -2,11 +2,13 @@ import { EventType } from "../types";
 import { sentryLogger, sentry } from "../utils";
 import type { Cleanup } from "../utils/decorate-prop.js";
 
+import { flushBatchErrors } from "./handle-code-error.js";
 import { clearSubscriptions, sub } from "./bus.js";
 import {
   flushCurrentPageDwell,
   initPageView,
   resetPageView,
+  resumePageDwell,
 } from "./pv-lifecycle.js";
 import { startWhiteScreenCheck, stopWhiteScreenCheck } from "./white-screen.js";
 import reporter from "../reporter/index.js";
@@ -85,11 +87,15 @@ function setup(): Cleanup {
   initPageView();
 
   const pageHideHandler = () => {
-    flushCurrentPageDwell(true);
+    flushBatchErrors();
+    flushCurrentPageDwell(false);
+    reporter.flushOnPageHide();
   };
   globalThis.addEventListener("pagehide", pageHideHandler);
+  globalThis.addEventListener("pageshow", resumePageDwell);
   cleanups.push(() => {
     globalThis.removeEventListener("pagehide", pageHideHandler);
+    globalThis.removeEventListener("pageshow", resumePageDwell);
   });
 
   sentryLogger.success(
@@ -97,7 +103,7 @@ function setup(): Cleanup {
     subscriptions.map((s) => ({ event: s.name, type: s.type })),
   );
   return () => {
-    cleanups.toReversed().forEach((cleanup) => {
+    cleanups.reverse().forEach((cleanup) => {
       cleanup();
     });
     resetPageView();

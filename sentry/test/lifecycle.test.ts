@@ -1,3 +1,4 @@
+import { captureReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { destroy, init, traceError } from "@/index.js";
@@ -51,7 +52,7 @@ describe("lifecycle", () => {
   });
 
   it("clears error deduplication state on destroy", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     init({ dsn: "/api/log", cacheMaxLength: 1, ...captureDisabled });
 
     traceError(new Error("boom"));

@@ -87,6 +87,7 @@ export default (env, argv) => {
     },
     plugins: [
       new PageRoutesPlugin(),
+      new webpack.DefinePlugin({ __SENTRY_DEMO__: "false" }),
       new HtmlWebpackPlugin({ templateContent: htmlTemplate }),
       new webpack.CopyPlugin({
         patterns: [{ from: "public", to: "." }],

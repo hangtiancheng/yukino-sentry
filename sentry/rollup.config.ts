@@ -51,6 +51,7 @@ export default defineConfig([
   {
     input: {
       index: "./src/index.ts",
+      protocol: "./src/protocol.ts",
       "node/index": "./src/node/index.ts",
       react: "./src/react.ts",
       vue: "./src/vue.ts",
@@ -94,6 +95,7 @@ export default defineConfig([
   {
     input: {
       index: "./src/index.ts",
+      protocol: "./src/protocol.ts",
       "node/index": "./src/node/index.ts",
       react: "./src/react.ts",
       vue: "./src/vue.ts",

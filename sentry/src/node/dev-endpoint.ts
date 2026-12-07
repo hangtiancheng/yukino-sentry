@@ -1,3 +1,4 @@
+import { decodeReportBatch } from "../protocol.js";
 import { Buffer } from "node:buffer";
 import { join } from "node:path";
 import {
@@ -34,19 +35,6 @@ export interface LogStreamHandle {
   logFile: string;
 }
 
-function appendChunk(body: string, chunk: unknown): string {
-  if (typeof chunk === "string") {
-    return body + chunk;
-  }
-  if (Buffer.isBuffer(chunk)) {
-    return body + chunk.toString("utf8");
-  }
-  if (chunk instanceof Uint8Array) {
-    return body + Buffer.from(chunk).toString("utf8");
-  }
-  return body;
-}
-
 export function createLogStream(): LogStreamHandle {
   const logsDir = join(process.cwd(), "logs");
   if (!existsSync(logsDir)) {
@@ -55,12 +43,15 @@ export function createLogStream(): LogStreamHandle {
   const timestamp = new Date().toISOString().replace(/[-:.]/g, "").slice(0, 14);
   const logFile = join(logsDir, `sentry_${timestamp}.jsonl`);
   const fileStream = createWriteStream(logFile, { flags: "a" });
+  fileStream.on("error", (error) =>
+    console.error("[sentry] dev log write failed", error),
+  );
   return { fileStream, logFile };
 }
 
 export function closeLogStream(fileStream: WriteStream): void {
   if (!fileStream.destroyed) {
-    fileStream.close();
+    fileStream.end();
   }
 }
 
@@ -74,23 +65,50 @@ export function createMockMiddleware(
       next();
       return;
     }
-    let body = "";
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    const limit = 1024 * 1024;
     req.on("data", (chunk) => {
-      body = appendChunk(body, chunk);
+      if (bytes > limit) return;
+      if (typeof chunk !== "string" && !(chunk instanceof Uint8Array)) return;
+      const buffer =
+        typeof chunk === "string"
+          ? Buffer.from(chunk, "utf8")
+          : Buffer.from(chunk);
+      bytes += buffer.byteLength;
+      if (bytes <= limit) chunks.push(buffer);
     });
     req.on("end", async () => {
-      if (body) {
+      if (bytes > limit) {
+        res.statusCode = 413;
+        res.end();
+        return;
+      }
+      let reports: ReturnType<typeof decodeReportBatch> = null;
+      try {
+        reports = decodeReportBatch(
+          JSON.parse(Buffer.concat(chunks).toString("utf8")),
+        );
+      } catch {
+        // Skip malformed telemetry.
+      }
+      if (!reports) {
+        res.statusCode = 400;
+        res.end();
+        return;
+      }
+      let record = JSON.stringify(reports);
+      if (enrich) {
         try {
-          const parsedBody: unknown = JSON.parse(body);
-          const enrichedBody = enrich ? await enrich(parsedBody) : parsedBody;
-          fileStream.write(JSON.stringify(enrichedBody) + "\n");
+          record = JSON.stringify(await enrich(reports));
         } catch {
-          fileStream.write(body + "\n");
+          // Store the decoded events when source-map resolution fails.
         }
       }
-      res.setHeader("Content-Type", "application/json");
-      res.statusCode = 200;
-      res.end(JSON.stringify({ code: 0, message: "success" }));
+      fileStream.write(record + "\n", (error) => {
+        res.statusCode = error ? 500 : 204;
+        res.end();
+      });
     });
   };
 }

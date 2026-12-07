@@ -1,3 +1,4 @@
+import { decodeStoredReports } from "./stored-report.js";
 import { closeSync, openSync, readSync } from "node:fs";
 
 const NEWLINE = 0x0a;
@@ -13,7 +14,7 @@ export function parseJsonlLine(line: string, events: unknown[]): 0 | 1 {
   try {
     const parsed: unknown = JSON.parse(trimmed);
     if (Array.isArray(parsed)) events.push(...parsed);
-    else if (parsed !== null && typeof parsed === "object") events.push(parsed);
+    else events.push(...decodeStoredReports(parsed));
   } catch {
     // ignore malformed lines
   }

@@ -50,12 +50,9 @@ const pvConfig = {
 } satisfies ChartConfig;
 
 const clickExtraSchema = z.object({
-  ev: z.string().optional().catch(undefined),
-  msg: z.string().optional().catch(undefined),
   x: z.number().optional().catch(undefined),
   y: z.number().optional().catch(undefined),
   elementPath: z.string().optional().catch(undefined),
-  triggerPageUrl: z.string().optional().catch(undefined),
 });
 
 type ClickExtra = z.infer<typeof clickExtraSchema>;
@@ -147,11 +144,11 @@ export default function BehaviorPage() {
 
   const pvTimeline = useMemo(() => buildPvTimeline(events), [events]);
   const sessionCount = useMemo(
-    () => uniqueCount(events, (event) => event.payload?.sessionId),
+    () => uniqueCount(events, (event) => event.sessionId),
     [events],
   );
   const deviceCount = useMemo(
-    () => uniqueCount(events, (event) => event.payload?.deviceId),
+    () => uniqueCount(events, (event) => event.deviceId),
     [events],
   );
 
@@ -255,9 +252,7 @@ export default function BehaviorPage() {
               renderRow={(event, index) => {
                 const dwell = dwellDurationOf(event);
                 return (
-                  <TableRow
-                    key={event.payload?.id ?? `${event.timestamp}-${index}`}
-                  >
+                  <TableRow key={event.id || `${event.timestamp}-${index}`}>
                     <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
                       {formatDateTime(event.timestamp)}
                     </td>
@@ -267,9 +262,9 @@ export default function BehaviorPage() {
                     <td className="max-w-0 p-2 align-middle whitespace-nowrap">
                       <span
                         className="block truncate font-mono text-xs"
-                        title={event.message}
+                        title={event.url}
                       >
-                        {shortUrl(event.message || event.url, 60)}
+                        {shortUrl(event.url, 60)}
                       </span>
                     </td>
                     <td className="p-2 text-right text-xs whitespace-nowrap tabular-nums">
@@ -311,20 +306,16 @@ export default function BehaviorPage() {
                   renderRow={(event, index) => {
                     const extra = clickExtraOf(event);
                     return (
-                      <TableRow
-                        key={event.payload?.id ?? `${event.timestamp}-${index}`}
-                      >
+                      <TableRow key={event.id || `${event.timestamp}-${index}`}>
                         <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
                           {formatDateTime(event.timestamp)}
                         </td>
                         <td className="p-2 align-middle whitespace-nowrap">
-                          <Badge variant="secondary">
-                            {extra.ev ?? event.name}
-                          </Badge>
+                          <Badge variant="secondary">{event.name}</Badge>
                         </td>
                         <td className="max-w-0 p-2 align-middle whitespace-nowrap">
                           <span className="block truncate text-xs">
-                            {extra.msg ?? event.message}
+                            {event.message}
                           </span>
                         </td>
                         <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
@@ -367,9 +358,7 @@ export default function BehaviorPage() {
                   renderRow={(event, index) => {
                     const extra = exposureExtraOf(event);
                     return (
-                      <TableRow
-                        key={event.payload?.id ?? `${event.timestamp}-${index}`}
-                      >
+                      <TableRow key={event.id || `${event.timestamp}-${index}`}>
                         <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
                           {formatDateTime(event.timestamp)}
                         </td>

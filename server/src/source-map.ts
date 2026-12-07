@@ -32,6 +32,7 @@ export interface ResolvedFrame {
 
 const MAX_CONSUMERS = 50;
 const NEGATIVE_TTL_MS = 60000;
+const MAX_MISSES = 500;
 const MAX_FRAMES = 30;
 const SNIPPET_CONTEXT = 3;
 const SAFE_FILENAME = /^[A-Za-z0-9._-]+$/;
@@ -39,6 +40,7 @@ const SAFE_FILENAME = /^[A-Za-z0-9._-]+$/;
 let config: SourcemapConfig = { enabled: false, dir: "./sourcemaps" };
 const consumers = new Map<string, SourceMapConsumer>();
 const negativeCache = new Map<string, number>();
+const pendingConsumers = new Map<string, Promise<SourceMapConsumer | null>>();
 
 export function initSourcemap(cfg: SourcemapConfig): void {
   config = cfg;
@@ -71,22 +73,38 @@ function scriptBasename(url: string): string | null {
   return name;
 }
 
-async function getConsumer(name: string): Promise<SourceMapConsumer | null> {
+function getConsumer(name: string): Promise<SourceMapConsumer | null> {
   const cached = consumers.get(name);
-  if (cached) return cached;
+  if (cached) {
+    consumers.delete(name);
+    consumers.set(name, cached);
+    return Promise.resolve(cached);
+  }
 
   const negativeUntil = negativeCache.get(name);
   if (negativeUntil !== undefined) {
-    if (Date.now() < negativeUntil) return null;
+    if (Date.now() < negativeUntil) return Promise.resolve(null);
     negativeCache.delete(name);
   }
 
+  const existing = pendingConsumers.get(name);
+  if (existing) return existing;
+  const task = loadConsumer(name).finally(() => pendingConsumers.delete(name));
+  pendingConsumers.set(name, task);
+  return task;
+}
+
+async function loadConsumer(name: string): Promise<SourceMapConsumer | null> {
   const mapPath = join(config.dir, `${name}.map`);
   let consumer: SourceMapConsumer;
   try {
     const raw = await readFile(mapPath, "utf-8");
     consumer = await new SourceMapConsumer(JSON.parse(raw));
   } catch {
+    if (negativeCache.size >= MAX_MISSES) {
+      const oldest = negativeCache.keys().next().value;
+      if (oldest !== undefined) negativeCache.delete(oldest);
+    }
     negativeCache.set(name, Date.now() + NEGATIVE_TTL_MS);
     return null;
   }
@@ -108,7 +126,11 @@ function buildSnippet(content: string, line: number): SnippetLine[] {
   const end = Math.min(lines.length, line + SNIPPET_CONTEXT);
   const snippet: SnippetLine[] = [];
   for (let i = start; i <= end; i++) {
-    snippet.push({ line: i, code: lines[i - 1] ?? "", highlight: i === line });
+    snippet.push({
+      line: i,
+      code: lines[i - 1]?.slice(0, 1024) ?? "",
+      highlight: i === line,
+    });
   }
   return snippet;
 }
@@ -233,7 +255,11 @@ export async function enrichReportRecord(record: unknown): Promise<void> {
     }
   }
 
-  if (frames.length > 0 && record !== null && typeof record === "object") {
+  if (
+    frames.some((frame) => frame.resolved) &&
+    record !== null &&
+    typeof record === "object"
+  ) {
     Object.assign(record, { sourcemap: { frames } });
   }
 }

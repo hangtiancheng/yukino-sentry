@@ -52,7 +52,10 @@ export default {
     format: "esm",
     sourcemap: false,
   },
-  external: [...external],
+  external: (id) =>
+    external.has(id) ||
+    id === "@yukino.js/sentry/protocol" ||
+    id.startsWith("@modelcontextprotocol/"),
   plugins: [
     typescript({
       tsconfig: "./tsconfig.json",

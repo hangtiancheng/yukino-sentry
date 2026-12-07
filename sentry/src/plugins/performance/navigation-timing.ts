@@ -16,7 +16,6 @@ interface NavigationTimingValues {
   readonly resourceLoad: number;
   readonly redirect: number;
   readonly unloadTime: number;
-  readonly triggerPageUrl: string;
 }
 
 function getPaintTime(): number {
@@ -72,7 +71,6 @@ function getNavigationValues(
     ),
     redirect: getSafeDuration(timing.redirectEnd, timing.redirectStart),
     unloadTime: getSafeDuration(timing.unloadEventEnd, timing.unloadEventStart),
-    triggerPageUrl: location.href,
   };
 }
 

@@ -83,6 +83,12 @@ function setup(options: NodeCaptureOptions = {}): Cleanup {
 
   sentryLogger.info("Initializing Node.js SDK event subscriptions...");
 
+  sentry.runtime = {
+    name: "node",
+    version: process.version,
+    platform: process.platform,
+    arch: process.arch,
+  };
   const cleanups: Cleanup[] = [installNodeTraceContext()];
 
   if (sentry.options.enableError) {
@@ -112,6 +118,7 @@ function setup(options: NodeCaptureOptions = {}): Cleanup {
 
   return () => {
     active = false;
+    delete sentry.runtime;
     cleanups.reverse().forEach((cleanup) => {
       cleanup();
     });

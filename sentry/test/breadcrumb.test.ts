@@ -1,12 +1,12 @@
+import { captureReports, readReports } from "./report-payloads.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_OPTIONS } from "@/constants/index.js";
 import breadcrumb from "@/core/breadcrumb.js";
 import { handleError, handleHttp } from "@/core/handlers.js";
-import { destroy, init } from "@/index.js";
+import { destroy, flush, init } from "@/index.js";
 import { EventType, Status, type HttpData } from "@/types/index.js";
 import { sentry } from "@/utils/index.js";
-import { isRecord } from "./report-payloads.js";
 
 function httpData(timestamp: number): HttpData {
   return {
@@ -14,7 +14,6 @@ function httpData(timestamp: number): HttpData {
     traceId: "trace-http",
     type: EventType.Fetch,
     name: "Fetch",
-    time: "2026-01-01T00:00:00.000Z",
     timestamp,
     message: "",
     status: Status.OK,
@@ -27,15 +26,8 @@ function httpData(timestamp: number): HttpData {
   };
 }
 
-function getReports(
-  calls: readonly (readonly unknown[])[],
-): Readonly<Record<string, unknown>>[] {
-  return calls.flatMap((call) => {
-    const body = call[1];
-    if (typeof body !== "string") return [];
-    const parsed: unknown = JSON.parse(body);
-    return Array.isArray(parsed) ? parsed.filter(isRecord) : [];
-  });
+function getReports(calls: readonly (readonly unknown[])[]) {
+  return calls.flatMap((call) => readReports(call[1]));
 }
 
 describe("breadcrumb attachment", () => {
@@ -47,7 +39,7 @@ describe("breadcrumb attachment", () => {
   });
 
   it("attaches breadcrumbs to error reports, capped by maxBreadcrumbs", async () => {
-    const sendBeacon = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const sendBeacon = captureReports();
     init({
       dsn: "/api/log",
       cacheMaxLength: 1,
@@ -62,16 +54,16 @@ describe("breadcrumb attachment", () => {
       enableWhiteScreen: false,
       enableXhr: false,
     });
-    await Promise.resolve();
+    await flush();
     sendBeacon.mockClear();
 
     handleHttp(httpData(1));
     handleHttp(httpData(2));
     handleHttp(httpData(3));
-    await Promise.resolve();
+    await flush();
 
     const perfReports = getReports(sendBeacon.mock.calls).filter(
-      (report) => report.type === EventType.Performance,
+      (report) => report.type === EventType.Fetch,
     );
     expect(perfReports.length).toBeGreaterThan(0);
     for (const report of perfReports) {
@@ -84,13 +76,12 @@ describe("breadcrumb attachment", () => {
       traceId: "trace-err",
       type: EventType.Error,
       name: "Error",
-      time: "2026-01-01T00:00:00.000Z",
       timestamp: 4,
       message: "",
       status: Status.Error,
       extra: new Error("boom"),
     });
-    await Promise.resolve();
+    await flush();
 
     const errorReports = getReports(sendBeacon.mock.calls).filter(
       (report) => report.type === EventType.Error,

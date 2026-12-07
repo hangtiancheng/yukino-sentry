@@ -3,14 +3,17 @@ import type { BreadcrumbType, EventType, Status } from "./enums.js";
 import type { Options } from "./options.js";
 
 export interface Sentry {
-  codeErrors: { has(value: string): boolean; add(value: string): void };
   options: Options;
   shouldScreenRecord: boolean;
-  deviceInfo: DeviceInfo;
+  deviceInfo?: DeviceInfo | undefined;
+  runtime?: RuntimeInfo | undefined;
   setOptions: (newOptions: Partial<Options>) => void;
 }
 
-export interface BreadcrumbItem extends ReportPayload {
+export interface BreadcrumbItem extends Pick<
+  ReportPayload,
+  "type" | "name" | "message" | "status" | "timestamp"
+> {
   userAction: BreadcrumbType;
 }
 
@@ -26,21 +29,29 @@ export interface DeviceInfo {
   screenResolution: string;
 }
 
+export interface RuntimeInfo {
+  name: "node";
+  version: string;
+  platform: string;
+  arch: string;
+}
+
 export interface TraceContext {
   traceId: string;
   spanId: string;
 }
 
 export interface ReportPayload {
-  /** Present on page-view and dwell records. Absent on historical records. */
+  /** Distinguishes page visits from dwell reports. */
   pageViewKind?: "visit" | "dwell" | undefined;
   id: string;
+  /** Captured page URL, when it differs from the current location. */
+  pageUrl?: string;
   deviceId?: string;
   sessionId?: string;
   traceId: string;
   type: EventType;
   name: string;
-  time: string;
   timestamp: number;
   message: string;
   status: Status;
@@ -52,8 +63,7 @@ export interface HttpData extends ReportPayload {
   spanId: string;
   elapsedTime: number;
   statusCode: number;
-  requestData?: unknown;
-  responseData?: unknown;
+  responseData?: string;
   serverTiming?: readonly string[];
 }
 
@@ -123,9 +133,6 @@ export interface ScreenRecordData extends ReportPayload {
 export interface ExposureData extends ReportPayload {
   extra: {
     readonly threshold: number;
-    readonly observeTime: number;
-    readonly showTime: number;
-    readonly showEndTime: number;
     readonly duration: number;
     readonly params: Readonly<Record<string, unknown>>;
   };
@@ -161,10 +168,8 @@ export type OnReportWhiteScreenData = (data: BaseDataWithEvent) => void;
 
 export type OnReportPerformanceData = (data: PerformanceData) => void;
 
-export interface ReportData<
-  T extends ReportPayloadAll = ReportPayloadAll,
-> extends ReportPayload {
-  /** Effective event admission probability; absent on historical records. */
+export interface ReportData extends Omit<ReportPayload, "pageUrl"> {
+  /** Effective event admission probability. */
   sampleRate?: number | undefined;
   url: string;
   userId: string;
@@ -173,8 +178,9 @@ export interface ReportData<
   projectId: string;
   sdkVersion: string;
   breadcrumbs?: BreadcrumbItem[] | undefined;
-  deviceInfo: DeviceInfo;
-  payload: T;
+  deviceInfo?: DeviceInfo | undefined;
+  runtime?: RuntimeInfo | undefined;
+  payload: Record<string, unknown>;
 }
 
 export interface DataReporter {

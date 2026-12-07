@@ -23,31 +23,3 @@ export class BoundedList<T> {
     this.items = [];
   }
 }
-
-export class BoundedSet<T> {
-  private map = new Map<T, true>();
-  private readonly capacity: number;
-
-  constructor(capacity: number) {
-    this.capacity = capacity;
-  }
-
-  has(value: T): boolean {
-    return this.map.has(value);
-  }
-
-  add(value: T): void {
-    if (this.map.has(value)) {
-      this.map.delete(value);
-    }
-    this.map.set(value, true);
-    if (this.map.size > this.capacity) {
-      const oldest = this.map.keys().next().value;
-      if (oldest !== undefined) this.map.delete(oldest);
-    }
-  }
-
-  clear(): void {
-    this.map.clear();
-  }
-}

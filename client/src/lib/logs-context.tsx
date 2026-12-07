@@ -8,13 +8,18 @@ import {
 } from "react";
 import type { z } from "zod";
 import {
+  eventSource,
   eventsResponseSchema,
   logFilesSchema,
   type EventsResponse,
   type LogFileInfo,
   type ReportEvent,
 } from "./log-types";
-import { LogsContext, type LogsContextValue } from "./use-logs";
+import {
+  LogsContext,
+  type LogsContextValue,
+  type SourceFilter,
+} from "./use-logs";
 
 async function fetchJson<T>(
   url: string,
@@ -47,7 +52,7 @@ function dedupeEvents(list: ReportEvent[]): ReportEvent[] {
   const seen = new Set<string>();
   const result: ReportEvent[] = [];
   for (const event of list) {
-    const id = event.payload?.id;
+    const id = event.id;
     if (id) {
       if (seen.has(id)) continue;
       seen.add(id);
@@ -61,21 +66,19 @@ export function LogsProvider({ children }: { children: ReactNode }) {
   const [files, setFiles] = useState<LogFileInfo[]>([]);
   const [selectedFile, setSelectedFile] = useState("all");
   const [refreshMs, setRefreshMs] = useState(5000);
-  const [events, setEvents] = useState<ReportEvent[]>([]);
+  const [allEvents, setEvents] = useState<ReportEvent[]>([]);
+  const [source, setSource] = useState<SourceFilter>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
 
-  const abortRef = useRef<AbortController | null>(null);
   const etagsRef = useRef(new Map<string, string>());
 
   const refresh = useCallback(() => setTick((current) => current + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
-    abortRef.current?.abort();
-    abortRef.current = controller;
 
     let cancelled = false;
     const load = async () => {
@@ -121,14 +124,29 @@ export function LogsProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [refreshMs, refresh]);
 
+  const events = useMemo(
+    () =>
+      source === "all"
+        ? allEvents
+        : allEvents.filter((event) => eventSource(event) === source),
+    [allEvents, source],
+  );
+
   const value = useMemo<LogsContextValue>(
     () => ({
       files,
       selectedFile,
-      setSelectedFile,
+      setSelectedFile: (file) => {
+        setSelectedFile(file);
+        setLoading(true);
+        etagsRef.current.delete(file);
+      },
+      setSource,
       refreshMs,
       setRefreshMs,
       events,
+      allEvents,
+      source,
       loading,
       error,
       lastUpdated,
@@ -139,6 +157,8 @@ export function LogsProvider({ children }: { children: ReactNode }) {
       selectedFile,
       refreshMs,
       events,
+      allEvents,
+      source,
       loading,
       error,
       lastUpdated,

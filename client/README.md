@@ -2,13 +2,14 @@
 
 The Yukino Sentry **dashboard** — a React 19 + Vite single-page app that visualizes
 the data reported by the [`@yukino.js/sentry`](../sentry) SDK: errors, network
-requests, performance metrics, user behavior (with screen-record replay), and real-time log streams.
+requests, performance metrics, user behavior with screen-record replay, and the collector connection.
 
 Built on Tailwind CSS 4 and `@base-ui/react` + `shadcn`-style components.
 
 ## Features
 
-- **Overview** — aggregate stat cards (PV, errors, performance) on the landing page.
+- **Overview** — source filters, ingest activity, telemetry categories, and recent Browser and Node.js events.
+- **Themes** — blue and cyan colors in light and dark mode. The selected theme persists across reloads.
 - **Errors** — browsable error list; source maps are resolved server-side to the
   original offending lines.
 - **Network** — request logs with status and timing, rendered in a virtualized table
@@ -17,8 +18,7 @@ Built on Tailwind CSS 4 and `@base-ui/react` + `shadcn`-style components.
   charted with Recharts.
 - **Behavior** — session recordings from the `ScreenRecordPlugin`, replayed via
   `@rrweb/replay`.
-- **Live log tail** — subscribes to the server's SSE endpoint and streams log events
-  into the UI.
+- **Refresh** — automatically polls the collector using conditional requests. The toolbar controls the source, log file, and refresh interval.
 
 ## Getting started
 
@@ -26,8 +26,10 @@ This package is a workspace member of the repo root. Run from the repository roo
 
 ```sh
 pnpm install
-pnpm client:dev          # Vite dev server (HMR)
-pnpm client:dev:webpack  # alternative webpack dev build
+pnpm build
+pnpm server:dev
+# In a separate terminal
+pnpm client:dev
 ```
 
 | Command                       | Description               |
@@ -36,6 +38,8 @@ pnpm client:dev:webpack  # alternative webpack dev build
 | `pnpm client:build:webpack`   | Build with webpack        |
 | `pnpm client:preview`         | Preview the Vite build    |
 | `pnpm client:preview:webpack` | Preview the webpack build |
+
+Vite development mode periodically generates errors in the browser and in its Node.js process. The overview also offers manual probes. Both SDKs write to the same collector. Set `SENTRY_COLLECTOR_URL` in the Vite process to override the default `http://localhost:8088` origin. The Vite preview and production build omit the probes.
 
 ## Layout
 

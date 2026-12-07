@@ -25,7 +25,7 @@ function writeStoredAnonymousId(anonymousId: string): void {
   }
 }
 
-export async function initIdentity(): Promise<void> {
+export async function initIdentity(signal?: AbortSignal): Promise<void> {
   if (!sentry.options.enableFingerprint) {
     return;
   }
@@ -38,6 +38,7 @@ export async function initIdentity(): Promise<void> {
 
   try {
     const anonymousId = await getFingerprintVisitorId();
+    if (signal?.aborted) return;
     writeStoredAnonymousId(anonymousId);
     sentry.setOptions({ anonymousId });
   } catch (err) {

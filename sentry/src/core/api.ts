@@ -4,6 +4,7 @@ import type {
   BeforeSendBatchHook,
   BeforeSendHook,
 } from "../types/index.js";
+import { sanitizeUrl } from "../utils/telemetry-url.js";
 import { getBaseData, sentry } from "../utils/index.js";
 import { handleError } from "./handle-error.js";
 import { renewTraceContext } from "./trace.js";
@@ -60,11 +61,10 @@ export function tracePageView(
     type: EventType.PV,
     name: input.name ?? "ManualPageView",
     pageViewKind: "visit",
-    message: input.message ?? location.href,
+    message: input.message ?? "",
     status: Status.OK,
     extra: input.extra ?? {
-      url: location.href,
-      referrer: document.referrer,
+      referrer: sanitizeUrl(document.referrer),
     },
   });
 }
