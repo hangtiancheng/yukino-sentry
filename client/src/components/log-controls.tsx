@@ -94,7 +94,7 @@ export function LogControls() {
           <SelectContent
             align="end"
             alignItemWithTrigger={false}
-            className="w-112 max-w-[min(var(--available-width),calc(100dvw-1.5rem))] min-w-0"
+            className="w-md max-w-[min(var(--available-width),calc(100dvw-1.5rem))] min-w-0"
           >
             <SelectGroup>
               <SelectItem value="all">{allFilesLabel}</SelectItem>
