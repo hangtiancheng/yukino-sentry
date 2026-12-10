@@ -131,10 +131,10 @@ export class CodeBlockElement extends LitElement {
     const lines = this.code.replace(/\n$/, "").split("\n");
 
     return (
-      <div className="shadow-card dark:bg-ink-950 h-full overflow-hidden rounded-2xl border border-[#dadce0] bg-[#f8f9fa] dark:border-white/10 dark:shadow-black/40">
+      <div className="h-full overflow-hidden rounded-2xl border border-[#dadce0] bg-[#f8f9fa] shadow-card dark:border-white/10 dark:bg-ink-950 dark:shadow-black/40">
         {this.chrome ? (
           <div className="flex items-center gap-2 border-b border-[#dadce0] bg-[#f1f3f4] px-4 py-3 dark:border-white/10 dark:bg-white/3">
-            <span className="bg-accent-500 size-3 shrink-0 rounded-full" />
+            <span className="size-3 shrink-0 rounded-full bg-accent-500" />
             <span className="size-3 shrink-0 rounded-full bg-[#fbbc04]" />
             <span className="size-3 shrink-0 rounded-full bg-[#34a853]" />
             {this.filename ? (
@@ -146,7 +146,7 @@ export class CodeBlockElement extends LitElement {
               type="button"
               onClick={() => this.handleCopy()}
               aria-label={t("common.copy")}
-              className="hover:border-brand-400/60 hover:text-brand-700 ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#dadce0] bg-white px-3.5 py-2 text-xs font-medium text-[#3c4043] transition dark:border-white/10 dark:bg-white/5 dark:text-[#9aa0a6] dark:hover:text-white"
+              className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#dadce0] bg-white px-3.5 py-2 text-xs font-medium text-[#3c4043] transition hover:border-brand-400/60 hover:text-brand-700 dark:border-white/10 dark:bg-white/5 dark:text-[#9aa0a6] dark:hover:text-white"
             >
               <Icon
                 name={this.copied ? "check" : "copy"}
@@ -161,7 +161,7 @@ export class CodeBlockElement extends LitElement {
             {lines.map((line, index) => (
               <div key={index} className="flex">
                 {this.showLineNumbers ? (
-                  <span className="text-brand-400/70 mr-4 w-6 shrink-0 text-right select-none dark:text-[#9aa0a6]">
+                  <span className="mr-4 w-6 shrink-0 text-right text-brand-400/70 select-none dark:text-[#9aa0a6]">
                     {index + 1}
                   </span>
                 ) : null}

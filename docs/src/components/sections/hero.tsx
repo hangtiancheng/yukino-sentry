@@ -43,9 +43,9 @@ function HeroBackdrop() {
       <div
         className={`absolute inset-0 ${gridPattern} mask-[radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)] [-webkit-mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)]`}
       />
-      <div className="animate-drift bg-brand-500/20 dark:bg-brand-600/25 absolute -top-52 left-1/2 h-136 w-5xl -translate-x-1/2 rounded-full blur-[130px]" />
-      <div className="animate-floaty bg-accent-400/15 dark:bg-accent-500/10 absolute top-32 -right-40 h-104 w-104 rounded-full blur-[120px]" />
-      <div className="animate-floaty bg-brand-400/15 dark:bg-brand-500/12 absolute top-64 -left-32 h-88 w-88 rounded-full blur-[120px] [animation-delay:1.5s]" />
+      <div className="absolute -top-52 left-1/2 h-136 w-5xl -translate-x-1/2 animate-drift rounded-full bg-brand-500/20 blur-[130px] dark:bg-brand-600/25" />
+      <div className="absolute top-32 -right-40 h-104 w-104 animate-floaty rounded-full bg-accent-400/15 blur-[120px] dark:bg-accent-500/10" />
+      <div className="absolute top-64 -left-32 h-88 w-88 animate-floaty rounded-full bg-brand-400/15 blur-[120px] [animation-delay:1.5s] dark:bg-brand-500/12" />
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function Hero() {
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="group border-brand-500/20 bg-brand-500/[0.07] text-brand-700 hover:border-brand-500/40 hover:bg-brand-500/12 dark:border-brand-300/20 dark:bg-brand-400/9 dark:text-brand-200 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur transition-colors sm:text-[13px]"
+              className="group inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-brand-500/20 bg-brand-500/[0.07] px-3.5 py-1.5 text-xs font-medium text-brand-700 backdrop-blur transition-colors hover:border-brand-500/40 hover:bg-brand-500/12 sm:text-[13px] dark:border-brand-300/20 dark:bg-brand-400/9 dark:text-brand-200"
             >
               <Icon name="sparkles" className="size-3.5" />
               <span className="font-semibold">{t("hero.badge")}</span>
@@ -126,7 +126,7 @@ export function Hero() {
             >
               <GithubIcon className="size-4" />
               {t("hero.starGithub")}
-              <Icon name="star" className="text-g-yellow-400 size-3.5" />
+              <Icon name="star" className="size-3.5 text-g-yellow-400" />
             </a>
           </div>
         </ui-reveal>

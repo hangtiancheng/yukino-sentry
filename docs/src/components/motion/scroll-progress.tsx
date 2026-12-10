@@ -85,7 +85,7 @@ export class ScrollProgressElement extends LitElement {
         <div
           data-progress-bar
           aria-hidden="true"
-          className="from-brand-600 to-brand-400 fixed inset-x-0 top-0 z-60 h-0.5 origin-left bg-linear-to-r"
+          className="fixed inset-x-0 top-0 z-60 h-0.5 origin-left bg-linear-to-r from-brand-600 to-brand-400"
         />
         {this.button !== "hidden" ? (
           <button
@@ -98,7 +98,7 @@ export class ScrollProgressElement extends LitElement {
                 behavior: reducedMotion() ? "auto" : "smooth",
               });
             }}
-            className="hover:text-brand-600 dark:hover:text-brand-200 fixed right-4 bottom-4 z-50 grid size-11 place-items-center rounded-full border border-[#dadce0] bg-white/85 text-[#5f6368] opacity-0 shadow-lg backdrop-blur transition-colors sm:right-6 sm:bottom-6 dark:border-white/10 dark:bg-white/6 dark:text-[#9aa0a6]"
+            className="fixed right-4 bottom-4 z-50 grid size-11 place-items-center rounded-full border border-[#dadce0] bg-white/85 text-[#5f6368] opacity-0 shadow-lg backdrop-blur transition-colors hover:text-brand-600 sm:right-6 sm:bottom-6 dark:border-white/10 dark:bg-white/6 dark:text-[#9aa0a6] dark:hover:text-brand-200"
           >
             <Icon name="arrow-up" className="size-4" />
           </button>

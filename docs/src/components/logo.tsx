@@ -7,7 +7,7 @@ export function Logo({ compact = false }: { readonly compact?: boolean }) {
       className="group flex items-center gap-2.5"
       aria-label="Yukino Sentry home"
     >
-      <span className="bg-brand-600 shadow-brand-600/30 relative grid size-9 shrink-0 place-items-center rounded-xl shadow-lg transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-6">
+      <span className="relative grid size-9 shrink-0 place-items-center rounded-xl bg-brand-600 shadow-lg shadow-brand-600/30 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-6">
         <span className="absolute inset-0 rounded-xl bg-linear-to-br from-white/30 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <Icon
           name="bug"

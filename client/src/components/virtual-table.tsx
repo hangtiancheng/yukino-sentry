@@ -46,7 +46,7 @@ export function VirtualTable<T>({
       <table data-slot="table" className="w-full caption-bottom text-sm">
         <thead
           data-slot="table-header"
-          className="bg-background sticky top-0 z-10 [&_tr]:border-b"
+          className="sticky top-0 z-10 bg-background [&_tr]:border-b"
         >
           {header}
         </thead>

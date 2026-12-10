@@ -195,7 +195,7 @@ export function ScreenRecordCard({ events }: { events: ReportEvent[] }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {recordings.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             No screen recordings reported
           </p>
         ) : (
@@ -221,7 +221,7 @@ export function ScreenRecordCard({ events }: { events: ReportEvent[] }) {
                       )}
                       onClick={() => setSelectedKey(key)}
                     >
-                      <TableCell className="text-muted-foreground text-xs tabular-nums">
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {formatDateTime(event.timestamp)}
                       </TableCell>
                       <TableCell className="max-w-0">
@@ -247,11 +247,11 @@ export function ScreenRecordCard({ events }: { events: ReportEvent[] }) {
             </Table>
 
             {selectedKey === null ? (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 Select a recording above to replay it
               </p>
             ) : decodeError ? (
-              <p className="text-destructive text-sm">{decodeError}</p>
+              <p className="text-sm text-destructive">{decodeError}</p>
             ) : (
               <div className="flex items-center gap-2">
                 <Button
@@ -262,7 +262,7 @@ export function ScreenRecordCard({ events }: { events: ReportEvent[] }) {
                   <RotateCcw data-icon="inline-start" />
                   Replay
                 </Button>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-xs text-muted-foreground">
                   Playback is scaled to fit the card
                 </span>
               </div>
@@ -270,7 +270,7 @@ export function ScreenRecordCard({ events }: { events: ReportEvent[] }) {
             <div
               ref={containerRef}
               className={cn(
-                "bg-muted/30 relative w-full overflow-hidden rounded-md border",
+                "relative w-full overflow-hidden rounded-md border bg-muted/30",
                 (selectedKey === null || decodeError) && "hidden",
               )}
             />

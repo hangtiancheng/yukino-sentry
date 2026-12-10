@@ -47,12 +47,12 @@ export class CopyButtonElement extends LitElement {
           this.copied ? t("common.copied") : this.label || t("common.copy")
         }
         className={cn(
-          "hover:bg-brand-500/10 hover:text-brand-950 focus-visible:outline-brand-500 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",
+          "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-brand-500/10 hover:text-brand-950 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",
           this.buttonClass,
         )}
       >
         {this.copied ? (
-          <Icon name="check" className="text-g-green-600 size-4" />
+          <Icon name="check" className="size-4 text-g-green-600" />
         ) : (
           <Icon
             name="copy"
@@ -74,7 +74,7 @@ export function CommandBar({
   return (
     <div
       className={cn(
-        "shadow-soft border-brand-950/10 flex items-center gap-2 rounded-2xl border bg-white/85 p-1.5 pl-4 backdrop-blur dark:border-white/10 dark:bg-white/4 dark:shadow-none",
+        "flex items-center gap-2 rounded-2xl border border-brand-950/10 bg-white/85 p-1.5 pl-4 shadow-soft backdrop-blur dark:border-white/10 dark:bg-white/4 dark:shadow-none",
         className,
       )}
     >

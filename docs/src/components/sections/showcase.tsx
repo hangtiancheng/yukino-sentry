@@ -234,17 +234,17 @@ export class ShowcaseElement extends LitElement {
     const scene = SCENES[this.sceneIndex]!;
     const prompt = t(`showcase.scenes.${scene.id}.prompt` as MessageKey);
     return (
-      <div className="shadow-card dark:bg-ink-900 overflow-hidden rounded-2xl border border-[#dadce0] bg-white dark:shadow-none">
+      <div className="overflow-hidden rounded-2xl border border-[#dadce0] bg-white shadow-card dark:bg-ink-900 dark:shadow-none">
         <div
           className={cn(
-            "bg-brand-50/70 flex items-center gap-3 border-b px-4 py-3 dark:bg-white/2",
+            "flex items-center gap-3 border-b bg-brand-50/70 px-4 py-3 dark:bg-white/2",
             line,
           )}
         >
           <div className="flex items-center gap-1.5">
-            <span className="bg-brand-500 size-3 rounded-full" />
-            <span className="bg-accent-500 size-3 rounded-full" />
-            <span className="bg-g-yellow-400 size-3 rounded-full" />
+            <span className="size-3 rounded-full bg-brand-500" />
+            <span className="size-3 rounded-full bg-accent-500" />
+            <span className="size-3 rounded-full bg-g-yellow-400" />
           </div>
           <div className="flex flex-1 items-center justify-center gap-2 font-mono text-[11px] text-[#80868b] dark:text-[#9aa0a6]">
             <Icon name="terminal" className="size-3" />
@@ -259,7 +259,7 @@ export class ShowcaseElement extends LitElement {
                 className={cn(
                   "h-1.5 rounded-full transition-all duration-300",
                   index === this.sceneIndex
-                    ? "bg-brand-500 w-5"
+                    ? "w-5 bg-brand-500"
                     : "w-1.5 bg-[#dadce0] hover:bg-[#80868b] dark:bg-white/15 dark:hover:bg-white/30",
                 )}
               />
@@ -272,7 +272,7 @@ export class ShowcaseElement extends LitElement {
           className="h-84 overflow-hidden px-4 py-5 font-mono text-[12.5px] leading-relaxed sm:h-92 sm:px-5 sm:text-[13px]"
         >
           <div className="mb-4 flex items-center gap-2 text-[11px] text-[#80868b] dark:text-[#9aa0a6]">
-            <span className="bg-brand-500/10 inline-flex h-4 items-center rounded px-1.5 text-[#5f6368] dark:bg-white/6 dark:text-[#9aa0a6]">
+            <span className="inline-flex h-4 items-center rounded bg-brand-500/10 px-1.5 text-[#5f6368] dark:bg-white/6 dark:text-[#9aa0a6]">
               @yukino.js/sentry
             </span>
             <span>v{VERSION}</span>
@@ -283,13 +283,13 @@ export class ShowcaseElement extends LitElement {
           </div>
 
           <div className="flex items-start gap-2">
-            <span className="text-brand-500 dark:text-brand-400 pt-0.5 select-none">
+            <span className="pt-0.5 text-brand-500 select-none dark:text-brand-400">
               ›
             </span>
             <span className="text-[#202124] dark:text-[#e8eaed]">
               {this.typing !== null ? this.typing : prompt}
               {this.typing !== null ? (
-                <span className="animate-blink bg-brand-500 dark:bg-brand-400 ml-0.5 inline-block h-[1.05em] w-1.75 translate-y-0.5" />
+                <span className="ml-0.5 inline-block h-[1.05em] w-1.75 translate-y-0.5 animate-blink bg-brand-500 dark:bg-brand-400" />
               ) : null}
             </span>
           </div>
@@ -318,12 +318,12 @@ export class ShowcaseElement extends LitElement {
 
         <div
           className={cn(
-            "bg-brand-50/70 flex items-center justify-between gap-3 border-t px-4 py-2.5 font-mono text-[11px] text-[#80868b] dark:bg-white/2 dark:text-[#9aa0a6]",
+            "flex items-center justify-between gap-3 border-t bg-brand-50/70 px-4 py-2.5 font-mono text-[11px] text-[#80868b] dark:bg-white/2 dark:text-[#9aa0a6]",
             line,
           )}
         >
-          <span className="text-g-green-600 dark:text-g-green-400 inline-flex items-center gap-1.5">
-            <span className="bg-g-green-500 size-1.5 rounded-full" />
+          <span className="inline-flex items-center gap-1.5 text-g-green-600 dark:text-g-green-400">
+            <span className="size-1.5 rounded-full bg-g-green-500" />
             {t("showcase.statusLive")}
           </span>
           <span>
@@ -338,23 +338,23 @@ export class ShowcaseElement extends LitElement {
   private renderDashboardPanel() {
     const max = Math.max(...EVENT_BARS);
     return (
-      <div className="shadow-card dark:bg-ink-900 overflow-hidden rounded-2xl border border-[#dadce0] bg-white dark:shadow-none">
+      <div className="overflow-hidden rounded-2xl border border-[#dadce0] bg-white shadow-card dark:bg-ink-900 dark:shadow-none">
         <div
           className={cn(
-            "bg-brand-50/70 flex items-center gap-3 border-b px-4 py-3 dark:bg-white/2",
+            "flex items-center gap-3 border-b bg-brand-50/70 px-4 py-3 dark:bg-white/2",
             line,
           )}
         >
           <div className="flex items-center gap-1.5">
-            <span className="bg-brand-500 size-3 rounded-full" />
-            <span className="bg-accent-500 size-3 rounded-full" />
-            <span className="bg-g-yellow-400 size-3 rounded-full" />
+            <span className="size-3 rounded-full bg-brand-500" />
+            <span className="size-3 rounded-full bg-accent-500" />
+            <span className="size-3 rounded-full bg-g-yellow-400" />
           </div>
           <div className="flex flex-1 items-center justify-center gap-2 font-mono text-[11px] text-[#80868b] dark:text-[#9aa0a6]">
             <Icon name="activity" className="size-3" />
             dashboard · {t("showcase.statusSession")}
           </div>
-          <span className="bg-g-green-500 size-1.5 rounded-full" />
+          <span className="size-1.5 rounded-full bg-g-green-500" />
         </div>
 
         <div className="space-y-7 px-5 py-6 sm:px-7">
@@ -501,7 +501,7 @@ export class ShowcaseElement extends LitElement {
 
         <div className={`${container} text-center`}>
           <ui-reveal>
-            <span className="border-brand-500/25 bg-brand-50 text-brand-700 dark:border-brand-300/15 dark:text-brand-200 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium tracking-wide dark:bg-white/3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-500/25 bg-brand-50 px-3 py-1 text-xs font-medium tracking-wide text-brand-700 dark:border-brand-300/15 dark:bg-white/3 dark:text-brand-200">
               {t("showcase.eyebrow")}
             </span>
           </ui-reveal>
@@ -537,7 +537,7 @@ export class ShowcaseElement extends LitElement {
               >
                 <span
                   data-tab-pill
-                  className="bg-brand-500/12 absolute top-1 bottom-1 rounded-full transition-all duration-300 dark:bg-white/8"
+                  className="absolute top-1 bottom-1 rounded-full bg-brand-500/12 transition-all duration-300 dark:bg-white/8"
                   aria-hidden="true"
                 />
                 {TABS.map((item) => {

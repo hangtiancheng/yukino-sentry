@@ -143,7 +143,7 @@ export class NavbarElement extends LitElement {
                 onClick={(event) => {
                   handleAnchorClick(event, link.href);
                 }}
-                className={`hover:text-brand-600 dark:hover:text-brand-200 rounded-full px-3.5 py-2 text-sm font-medium ${muted} hover:bg-brand-50 transition dark:hover:bg-white/5`}
+                className={`rounded-full px-3.5 py-2 text-sm font-medium hover:text-brand-600 dark:hover:text-brand-200 ${muted} transition hover:bg-brand-50 dark:hover:bg-white/5`}
               >
                 {link.label}
               </a>
@@ -204,7 +204,7 @@ export class NavbarElement extends LitElement {
           ref={this.menuRef}
           aria-hidden={!this.open ? "true" : undefined}
           inert={!this.open}
-          className={`dark:bg-ink-950 overflow-hidden border-t bg-white xl:hidden ${line}`}
+          className={`overflow-hidden border-t bg-white xl:hidden dark:bg-ink-950 ${line}`}
         >
           <div className="space-y-1 px-5 py-4">
             {links.map((link) => (
@@ -215,7 +215,7 @@ export class NavbarElement extends LitElement {
                   handleAnchorClick(event, link.href);
                   this.closeMenu();
                 }}
-                className="hover:bg-brand-50 hover:text-brand-600 dark:hover:text-brand-200 block rounded-xl px-3 py-2.5 text-sm font-medium text-[#3c4043] transition dark:text-[#e8eaed] dark:hover:bg-white/5"
+                className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#3c4043] transition hover:bg-brand-50 hover:text-brand-600 dark:text-[#e8eaed] dark:hover:bg-white/5 dark:hover:text-brand-200"
               >
                 {link.label}
               </a>

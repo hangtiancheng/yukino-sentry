@@ -253,7 +253,7 @@ export default function BehaviorPage() {
                 const dwell = dwellDurationOf(event);
                 return (
                   <TableRow key={event.id || `${event.timestamp}-${index}`}>
-                    <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
+                    <td className="p-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatDateTime(event.timestamp)}
                     </td>
                     <td className="p-2 align-middle whitespace-nowrap">
@@ -287,7 +287,7 @@ export default function BehaviorPage() {
             </CardHeader>
             <CardContent>
               {clickEvents.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
+                <p className="text-sm text-muted-foreground">
                   No click events reported
                 </p>
               ) : (
@@ -307,7 +307,7 @@ export default function BehaviorPage() {
                     const extra = clickExtraOf(event);
                     return (
                       <TableRow key={event.id || `${event.timestamp}-${index}`}>
-                        <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
+                        <td className="p-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                           {formatDateTime(event.timestamp)}
                         </td>
                         <td className="p-2 align-middle whitespace-nowrap">
@@ -318,7 +318,7 @@ export default function BehaviorPage() {
                             {event.message}
                           </span>
                         </td>
-                        <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
+                        <td className="p-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                           {extra.x ?? "-"}, {extra.y ?? "-"}
                         </td>
                       </TableRow>
@@ -338,7 +338,7 @@ export default function BehaviorPage() {
             </CardHeader>
             <CardContent>
               {exposureEvents.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
+                <p className="text-sm text-muted-foreground">
                   No exposure events reported
                 </p>
               ) : (
@@ -359,7 +359,7 @@ export default function BehaviorPage() {
                     const extra = exposureExtraOf(event);
                     return (
                       <TableRow key={event.id || `${event.timestamp}-${index}`}>
-                        <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
+                        <td className="p-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                           {formatDateTime(event.timestamp)}
                         </td>
                         <td className="max-w-0 p-2 align-middle whitespace-nowrap">

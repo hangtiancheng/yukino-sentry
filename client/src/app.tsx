@@ -109,7 +109,7 @@ function Sidebar() {
 
 function NotFound() {
   return (
-    <section className="bg-card rounded-xl border py-24 text-center">
+    <section className="rounded-xl border bg-card py-24 text-center">
       <h1 className="text-3xl font-semibold">Page not found</h1>
       <Button className="mt-5" render={<Link to="/" />}>
         Back to overview

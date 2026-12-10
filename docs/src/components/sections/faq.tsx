@@ -125,7 +125,7 @@ export class FaqElement extends LitElement {
                   href={`${REPO_URL}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-brand-600 hover:text-brand-500 dark:text-brand-300 dark:hover:text-brand-200 font-medium transition-colors"
+                  className="font-medium text-brand-600 transition-colors hover:text-brand-500 dark:text-brand-300 dark:hover:text-brand-200"
                 >
                   GitHub Issues
                 </a>{" "}

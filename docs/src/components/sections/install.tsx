@@ -98,7 +98,7 @@ export class InstallElement extends LitElement {
           aria-hidden="true"
         >
           <div className={cn("absolute inset-0", gridPattern, "opacity-60")} />
-          <div className="bg-brand-500/15 dark:bg-brand-600/20 absolute top-10 left-1/2 h-104 w-208 -translate-x-1/2 rounded-full blur-[130px]" />
+          <div className="absolute top-10 left-1/2 h-104 w-208 -translate-x-1/2 rounded-full bg-brand-500/15 blur-[130px] dark:bg-brand-600/20" />
         </div>
 
         <SectionHeader
@@ -109,7 +109,7 @@ export class InstallElement extends LitElement {
         />
 
         <ui-reveal delay={0.08} className={cn(container, "relative mt-12")}>
-          <div className="shadow-card mx-auto max-w-3xl rounded-3xl border border-[#dadce0] bg-white/80 p-6 backdrop-blur-xl sm:p-8 dark:border-white/10 dark:bg-white/3 dark:shadow-none">
+          <div className="mx-auto max-w-3xl rounded-3xl border border-[#dadce0] bg-white/80 p-6 shadow-card backdrop-blur-xl sm:p-8 dark:border-white/10 dark:bg-white/3 dark:shadow-none">
             <CommandBar command={INSTALL_COMMAND} />
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -122,8 +122,8 @@ export class InstallElement extends LitElement {
                     className={cn(
                       "relative rounded-full px-4 py-2 text-sm font-medium transition-colors",
                       selected
-                        ? "bg-brand-600 dark:bg-brand-300 dark:text-brand-950 text-white"
-                        : "hover:bg-brand-500/10 hover:text-brand-900 text-[#5f6368] dark:text-[#9aa0a6] dark:hover:bg-white/6 dark:hover:text-white",
+                        ? "bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950"
+                        : "text-[#5f6368] hover:bg-brand-500/10 hover:text-brand-900 dark:text-[#9aa0a6] dark:hover:bg-white/6 dark:hover:text-white",
                     )}
                   >
                     {t(item.labelKey)}
@@ -138,15 +138,15 @@ export class InstallElement extends LitElement {
 
             <ul className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#80868b] dark:text-[#9aa0a6]">
               <li className="inline-flex items-center gap-1.5">
-                <Icon name="check" className="text-g-green-600 size-3.5" />
+                <Icon name="check" className="size-3.5 text-g-green-600" />
                 {t("install.checks1")}
               </li>
               <li className="inline-flex items-center gap-1.5">
-                <Icon name="check" className="text-g-green-600 size-3.5" />
+                <Icon name="check" className="size-3.5 text-g-green-600" />
                 {t("install.checks2")}
               </li>
               <li className="inline-flex items-center gap-1.5">
-                <Icon name="check" className="text-g-green-600 size-3.5" />
+                <Icon name="check" className="size-3.5 text-g-green-600" />
                 {t("install.checks3")}
               </li>
             </ul>
@@ -154,13 +154,13 @@ export class InstallElement extends LitElement {
         </ui-reveal>
 
         <ui-reveal delay={0.12} className={cn(container, "relative mt-16")}>
-          <div className="border-brand-500/15 bg-brand-50 relative overflow-hidden rounded-3xl border px-6 py-12 text-center sm:px-12 sm:py-16 dark:border-transparent dark:bg-white/4">
+          <div className="relative overflow-hidden rounded-3xl border border-brand-500/15 bg-brand-50 px-6 py-12 text-center sm:px-12 sm:py-16 dark:border-transparent dark:bg-white/4">
             <div
               className="pointer-events-none absolute inset-0"
               aria-hidden="true"
             >
-              <div className="bg-brand-500/20 dark:bg-brand-500/25 absolute -top-24 left-1/2 h-72 w-160 -translate-x-1/2 rounded-full blur-[110px]" />
-              <div className="bg-accent-500/15 dark:bg-accent-500/20 absolute right-0 -bottom-24 size-64 rounded-full blur-[110px]" />
+              <div className="absolute -top-24 left-1/2 h-72 w-160 -translate-x-1/2 rounded-full bg-brand-500/20 blur-[110px] dark:bg-brand-500/25" />
+              <div className="absolute right-0 -bottom-24 size-64 rounded-full bg-accent-500/15 blur-[110px] dark:bg-accent-500/20" />
             </div>
             <div className="relative">
               <h2

@@ -246,13 +246,13 @@ export default function NetworkPage() {
             }
             renderRow={(row) => (
               <TableRow key={row.key}>
-                <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
+                <td className="p-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                   {formatDateTime(row.timestamp)}
                 </td>
                 <td className="p-2 align-middle whitespace-nowrap">
                   <Badge variant="outline">{row.method}</Badge>
                 </td>
-                <td className="text-muted-foreground p-2 text-xs whitespace-nowrap">
+                <td className="p-2 text-xs whitespace-nowrap text-muted-foreground">
                   {row.transport}
                 </td>
                 <td className="max-w-0 p-2 align-middle whitespace-nowrap">

@@ -277,7 +277,7 @@ export default function PerformancePage() {
                       key={milestone.key}
                       className="flex items-baseline justify-between gap-2 text-xs"
                     >
-                      <span className="text-muted-foreground truncate">
+                      <span className="truncate text-muted-foreground">
                         {milestone.label}
                       </span>
                       <span className="tabular-nums">
@@ -288,7 +288,7 @@ export default function PerformancePage() {
                 </div>
               </div>
             ) : (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 No navigation timing data available
               </p>
             )}
@@ -324,7 +324,7 @@ export default function PerformancePage() {
                 </BarChart>
               </ChartContainer>
             ) : (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 No long task data available
               </p>
             )}
@@ -361,7 +361,7 @@ export default function PerformancePage() {
                       {resource.name.replace(/^https?:\/\/[^/]+/, "")}
                     </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-xs">
+                  <TableCell className="text-xs text-muted-foreground">
                     {resource.initiatorType}
                   </TableCell>
                   <TableCell className="text-right text-xs tabular-nums">

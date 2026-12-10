@@ -148,7 +148,7 @@
 }
 
 .workspace-sidebar {
-  @apply border-sidebar-border bg-sidebar text-sidebar-foreground sticky top-0 flex h-dvh flex-col border-e max-[760px]:relative max-[760px]:z-9 max-[760px]:h-auto max-[760px]:border-x-0 max-[760px]:border-b;
+  @apply sticky top-0 flex h-dvh flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground max-[760px]:relative max-[760px]:z-9 max-[760px]:h-auto max-[760px]:border-x-0 max-[760px]:border-b;
 }
 
 .workspace-brand {
@@ -160,7 +160,7 @@
 }
 
 .workspace-brand-title {
-  @apply text-foreground text-[15px] leading-[1.3] font-medium tracking-[-0.02em] whitespace-nowrap max-[1080px]:hidden max-[760px]:block;
+  @apply text-[15px] leading-[1.3] font-medium tracking-[-0.02em] whitespace-nowrap text-foreground max-[1080px]:hidden max-[760px]:block;
 }
 
 .workspace-brand-title strong {
@@ -168,7 +168,7 @@
 }
 
 .workspace-brand-title small {
-  @apply text-muted-foreground mt-0.5 block text-[10px] tracking-normal max-[760px]:hidden;
+  @apply mt-0.5 block text-[10px] tracking-normal text-muted-foreground max-[760px]:hidden;
 }
 
 .workspace-navigation {
@@ -176,7 +176,7 @@
 }
 
 .workspace-link {
-  @apply text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex min-h-10.75 items-center gap-2.75 rounded-[8px] px-3 text-[13px] font-[550] max-[1080px]:justify-center max-[1080px]:px-0 max-[760px]:min-h-11 max-[760px]:flex-col max-[760px]:gap-0.75 max-[760px]:px-0.5 max-[760px]:text-[clamp(9px,2.55vw,11px)] max-[760px]:whitespace-nowrap;
+  @apply flex min-h-10.75 items-center gap-2.75 rounded-[8px] px-3 text-[13px] font-[550] text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-[1080px]:justify-center max-[1080px]:px-0 max-[760px]:min-h-11 max-[760px]:flex-col max-[760px]:gap-0.75 max-[760px]:px-0.5 max-[760px]:text-[clamp(9px,2.55vw,11px)] max-[760px]:whitespace-nowrap;
 }
 
 .workspace-link span {
@@ -188,11 +188,11 @@
 }
 
 .workspace-link-active {
-  @apply bg-sidebar-accent text-sidebar-accent-foreground font-[690] shadow-[inset_3px_0_0_var(--sidebar-primary)] max-[760px]:shadow-[inset_0_-2px_0_var(--sidebar-primary)];
+  @apply bg-sidebar-accent font-[690] text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--sidebar-primary)] max-[760px]:shadow-[inset_0_-2px_0_var(--sidebar-primary)];
 }
 
 .workspace-sidebar-foot {
-  @apply border-sidebar-border text-muted-foreground mx-3 mt-auto mb-4.25 flex items-center gap-2 border-t px-1.5 pt-4 text-[11px] max-[1080px]:hidden;
+  @apply mx-3 mt-auto mb-4.25 flex items-center gap-2 border-t border-sidebar-border px-1.5 pt-4 text-[11px] text-muted-foreground max-[1080px]:hidden;
 }
 
 .workspace-main {
@@ -200,7 +200,7 @@
 }
 
 .workspace-header {
-  @apply bg-card/91 sticky top-0 z-8 flex min-h-15.5 items-center justify-between gap-3.5 border-b px-[clamp(16px,2.6vw,36px)] backdrop-blur-[14px] max-[760px]:min-h-12.75;
+  @apply sticky top-0 z-8 flex min-h-15.5 items-center justify-between gap-3.5 border-b bg-card/91 px-[clamp(16px,2.6vw,36px)] backdrop-blur-[14px] max-[760px]:min-h-12.75;
 }
 
 .workspace-header [data-slot="button"] {
@@ -208,7 +208,7 @@
 }
 
 .workspace-crumb {
-  @apply text-muted-foreground flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap;
+  @apply flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground;
 }
 
 .workspace-crumb > :is(span, svg) {
@@ -216,11 +216,11 @@
 }
 
 .workspace-crumb strong {
-  @apply text-foreground font-[650];
+  @apply font-[650] text-foreground;
 }
 
 .collector-status {
-  @apply text-signal inline-flex min-h-6.75 items-center gap-1.75 rounded-full bg-[color-mix(in_srgb,var(--signal)_11%,var(--card))] px-2.25 text-[11px] font-[650] whitespace-nowrap max-[365px]:px-1.75;
+  @apply inline-flex min-h-6.75 items-center gap-1.75 rounded-full bg-[color-mix(in_srgb,var(--signal)_11%,var(--card))] px-2.25 text-[11px] font-[650] whitespace-nowrap text-signal max-[365px]:px-1.75;
 }
 
 .collector-status i {
@@ -228,7 +228,7 @@
 }
 
 .collector-error {
-  @apply text-destructive bg-[color-mix(in_srgb,var(--destructive)_10%,var(--card))];
+  @apply bg-[color-mix(in_srgb,var(--destructive)_10%,var(--card))] text-destructive;
 }
 
 .workspace-content {
@@ -240,11 +240,11 @@
 }
 
 .workspace-page-title h1 {
-  @apply text-foreground text-[clamp(27px,4vw,36px)] font-[720] tracking-[-0.045em];
+  @apply text-[clamp(27px,4vw,36px)] font-[720] tracking-[-0.045em] text-foreground;
 }
 
 .workspace-page-title p {
-  @apply text-muted-foreground text-sm;
+  @apply text-sm text-muted-foreground;
 }
 
 .log-toolbar,
@@ -257,15 +257,15 @@
 }
 
 .log-update-time {
-  @apply text-muted-foreground text-[11px] tabular-nums max-[760px]:hidden;
+  @apply text-[11px] text-muted-foreground tabular-nums max-[760px]:hidden;
 }
 
 .source-filter {
-  @apply bg-muted flex gap-0.75 rounded-[9px] border p-0.75;
+  @apply flex gap-0.75 rounded-[9px] border bg-muted p-0.75;
 }
 
 .source-filter button {
-  @apply text-muted-foreground hover:text-foreground min-h-7 cursor-pointer rounded-[6px] px-2.5 text-xs font-[570];
+  @apply min-h-7 cursor-pointer rounded-[6px] px-2.5 text-xs font-[570] text-muted-foreground hover:text-foreground;
 }
 
 .source-filter button[aria-pressed="true"] {
@@ -364,19 +364,19 @@
 }
 
 .metric-top {
-  @apply text-muted-foreground flex items-center justify-between gap-1 text-xs font-semibold;
+  @apply flex items-center justify-between gap-1 text-xs font-semibold text-muted-foreground;
 }
 
 .metric-icon {
-  @apply bg-accent text-primary grid size-7.5 flex-none place-items-center rounded-[7px];
+  @apply grid size-7.5 flex-none place-items-center rounded-[7px] bg-accent text-primary;
 }
 
 .metric-error {
-  @apply text-destructive bg-[color-mix(in_srgb,var(--destructive)_12%,var(--card))];
+  @apply bg-[color-mix(in_srgb,var(--destructive)_12%,var(--card))] text-destructive;
 }
 
 .metric-cyan {
-  @apply text-signal bg-[color-mix(in_srgb,var(--signal)_12%,var(--card))];
+  @apply bg-[color-mix(in_srgb,var(--signal)_12%,var(--card))] text-signal;
 }
 
 .metric-value {
@@ -384,11 +384,11 @@
 }
 
 .metric-hint {
-  @apply text-muted-foreground text-[11px];
+  @apply text-[11px] text-muted-foreground;
 }
 
 .probe-controls {
-  @apply bg-card flex min-w-0 flex-wrap items-center justify-between gap-x-3.5 gap-y-2.25 rounded-[11px] border px-3.25 py-2.5;
+  @apply flex min-w-0 flex-wrap items-center justify-between gap-x-3.5 gap-y-2.25 rounded-[11px] border bg-card px-3.25 py-2.5;
 }
 
 .probe-copy,
@@ -401,7 +401,7 @@
 }
 
 .probe-copy > svg {
-  @apply text-signal me-0.75 flex-none;
+  @apply me-0.75 flex-none text-signal;
 }
 
 .probe-copy strong {
@@ -410,7 +410,7 @@
 
 .probe-copy p,
 .probe-status {
-  @apply text-muted-foreground text-[11px];
+  @apply text-[11px] text-muted-foreground;
 }
 
 .probe-status {
@@ -426,7 +426,7 @@
 }
 
 .chart-empty {
-  @apply bg-muted text-muted-foreground flex min-h-66 flex-col items-center justify-center gap-1.75 rounded-[9px] p-5 text-center text-xs;
+  @apply flex min-h-66 flex-col items-center justify-center gap-1.75 rounded-[9px] bg-muted p-5 text-center text-xs text-muted-foreground;
 }
 
 .chart-empty svg {
@@ -450,11 +450,11 @@
 }
 
 .mix-total span {
-  @apply text-muted-foreground text-[11px];
+  @apply text-[11px] text-muted-foreground;
 }
 
 .mix-empty {
-  @apply border-muted size-34.75 justify-self-center rounded-full border-13;
+  @apply size-34.75 justify-self-center rounded-full border-13 border-muted;
 }
 
 .mix-legend {
@@ -462,7 +462,7 @@
 }
 
 .mix-legend li {
-  @apply text-muted-foreground grid grid-cols-[8px_1fr_auto] items-center gap-2 text-xs;
+  @apply grid grid-cols-[8px_1fr_auto] items-center gap-2 text-xs text-muted-foreground;
 }
 
 .mix-legend i {
@@ -474,7 +474,7 @@
 }
 
 .table-link {
-  @apply text-primary flex items-center gap-1.25 text-xs font-[650] whitespace-nowrap hover:underline;
+  @apply flex items-center gap-1.25 text-xs font-[650] whitespace-nowrap text-primary hover:underline;
 }
 
 .recent-table {
@@ -490,7 +490,7 @@
 }
 
 .recent-table th {
-  @apply text-muted-foreground text-[11px] font-[620];
+  @apply text-[11px] font-[620] text-muted-foreground;
 }
 
 .recent-table tbody tr:last-child td {
@@ -510,7 +510,7 @@
 }
 
 .recent-table td:first-child > small {
-  @apply text-muted-foreground block text-[10px];
+  @apply block text-[10px] text-muted-foreground;
 }
 
 .recent-table td:first-child > .recent-mobile-meta {
@@ -518,11 +518,11 @@
 }
 
 .recent-table td:last-child {
-  @apply text-muted-foreground whitespace-nowrap tabular-nums;
+  @apply whitespace-nowrap text-muted-foreground tabular-nums;
 }
 
 .recent-empty {
-  @apply text-muted-foreground py-4 text-[13px];
+  @apply py-4 text-[13px] text-muted-foreground;
 }
 
 .event-error {
@@ -530,9 +530,9 @@
 }
 
 .source-badge {
-  @apply text-primary inline-flex items-center gap-1.25 rounded-[5px] bg-[color-mix(in_srgb,var(--primary)_11%,var(--card))] px-1.5 py-0.75 text-[11px] font-[650] whitespace-nowrap before:size-1.25 before:rounded-full before:bg-current before:content-[''];
+  @apply inline-flex items-center gap-1.25 rounded-[5px] bg-[color-mix(in_srgb,var(--primary)_11%,var(--card))] px-1.5 py-0.75 text-[11px] font-[650] whitespace-nowrap text-primary before:size-1.25 before:rounded-full before:bg-current before:content-[''];
 }
 
 .source-node {
-  @apply text-signal bg-[color-mix(in_srgb,var(--signal)_11%,var(--card))];
+  @apply bg-[color-mix(in_srgb,var(--signal)_11%,var(--card))] text-signal;
 }

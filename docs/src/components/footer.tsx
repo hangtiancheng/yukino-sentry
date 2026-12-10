@@ -39,7 +39,7 @@ function externalLinks() {
 
 export function Footer() {
   return (
-    <footer className={`dark:bg-ink-950 border-t bg-[#f8f9fa] ${line}`}>
+    <footer className={`border-t bg-[#f8f9fa] dark:bg-ink-950 ${line}`}>
       <div className={`${container} py-16`}>
         <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr_1fr]">
           <div>
@@ -77,7 +77,7 @@ export function Footer() {
                   <a
                     href={link.href}
                     onClick={(event) => handleAnchorClick(event, link.href)}
-                    className={`hover:text-brand-600 dark:hover:text-brand-200 inline-block py-1.5 text-sm ${muted} transition`}
+                    className={`inline-block py-1.5 text-sm hover:text-brand-600 dark:hover:text-brand-200 ${muted} transition`}
                   >
                     {link.label}
                   </a>
@@ -99,7 +99,7 @@ export function Footer() {
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
-                    className={`group hover:text-brand-600 dark:hover:text-brand-200 inline-flex items-center gap-1 py-1.5 text-sm ${muted} transition`}
+                    className={`group inline-flex items-center gap-1 py-1.5 text-sm hover:text-brand-600 dark:hover:text-brand-200 ${muted} transition`}
                   >
                     {link.label}
                     <Icon

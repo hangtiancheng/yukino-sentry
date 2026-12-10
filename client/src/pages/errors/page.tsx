@@ -60,22 +60,22 @@ function stackOf(event: ReportEvent): string | null {
 
 function FrameSnippet({ frame }: { frame: ResolvedFrame }) {
   return (
-    <div className="bg-muted/30 flex flex-col gap-1 rounded-md border p-2">
+    <div className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <Badge variant={frame.resolved ? "secondary" : "outline"}>
           {frame.resolved ? "Resolved" : "Unresolved"}
         </Badge>
         {frame.func ? (
-          <code className="text-foreground font-mono">{frame.func}</code>
+          <code className="font-mono text-foreground">{frame.func}</code>
         ) : null}
-        <span className="text-muted-foreground truncate font-mono">
+        <span className="truncate font-mono text-muted-foreground">
           {frame.resolved
             ? `${frame.source}:${frame.originalLine}:${frame.originalColumn ?? 0}`
             : `${shortUrl(frame.url, 48)}:${frame.line}:${frame.column}`}
         </span>
       </div>
       {frame.snippet ? (
-        <pre className="bg-background max-h-44 overflow-auto rounded p-2 font-mono text-xs leading-5">
+        <pre className="max-h-44 overflow-auto rounded bg-background p-2 font-mono text-xs leading-5">
           {frame.snippet.map((line) => (
             <div
               key={line.line}
@@ -84,7 +84,7 @@ function FrameSnippet({ frame }: { frame: ResolvedFrame }) {
                 line.highlight && "bg-destructive/15 text-destructive",
               )}
             >
-              <span className="text-muted-foreground w-8 shrink-0 text-right select-none">
+              <span className="w-8 shrink-0 text-right text-muted-foreground select-none">
                 {line.line}
               </span>
               <span>{line.code || " "}</span>
@@ -113,14 +113,14 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
         {payload?.batchErrorLength ? (
           <Badge variant="secondary">Batch x{payload.batchErrorLength}</Badge>
         ) : null}
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {formatDateTime(event.timestamp)}
         </span>
       </div>
 
       <p className="font-medium break-all">{event.message || "(No message)"}</p>
 
-      <div className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="truncate" title={event.url}>
           Page: {shortUrl(event.url, 40)}
         </span>
@@ -160,7 +160,7 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
       {frames.length > 0 ? (
         <>
           <Separator />
-          <p className="text-muted-foreground text-xs font-medium">
+          <p className="text-xs font-medium text-muted-foreground">
             Sourcemap-resolved stack trace ({frames.length} frames)
           </p>
           <div className="flex max-h-96 flex-col gap-2 overflow-auto">
@@ -172,10 +172,10 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
       ) : stack ? (
         <>
           <Separator />
-          <p className="text-muted-foreground text-xs font-medium">
+          <p className="text-xs font-medium text-muted-foreground">
             Raw Stack Trace
           </p>
-          <pre className="bg-muted/30 max-h-72 overflow-auto rounded-md border p-2 font-mono text-xs leading-5 whitespace-pre-wrap">
+          <pre className="max-h-72 overflow-auto rounded-md border bg-muted/30 p-2 font-mono text-xs leading-5 whitespace-pre-wrap">
             {stack}
           </pre>
         </>
@@ -184,7 +184,7 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
       {breadcrumbs.length > 0 ? (
         <>
           <Separator />
-          <p className="text-muted-foreground text-xs font-medium">
+          <p className="text-xs font-medium text-muted-foreground">
             Breadcrumb Trail (last {breadcrumbs.length} actions before the
             error)
           </p>
@@ -194,7 +194,7 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
                 key={`${item.timestamp}-${index}`}
                 className="flex items-center gap-2 text-xs"
               >
-                <span className="text-muted-foreground w-14 shrink-0 tabular-nums">
+                <span className="w-14 shrink-0 text-muted-foreground tabular-nums">
                   {formatClock(item.timestamp)}
                 </span>
                 <Badge
@@ -202,7 +202,7 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
                 >
                   {item.userAction || item.type}
                 </Badge>
-                <span className="text-muted-foreground min-w-0 flex-1 truncate">
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">
                   {item.message || item.name}
                 </span>
               </div>
@@ -214,7 +214,7 @@ function ErrorDetail({ event }: { event: ReportEvent }) {
       {device ? (
         <>
           <Separator />
-          <div className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>
               Browser: {device.browserName} {device.browserVersion}
             </span>
@@ -344,7 +344,7 @@ export default function ErrorsPage() {
                     )}
                     onClick={() => setSelectedKey(key)}
                   >
-                    <td className="text-muted-foreground p-2 text-xs whitespace-nowrap tabular-nums">
+                    <td className="p-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatDateTime(event.timestamp)}
                     </td>
                     <td className="p-2 align-middle whitespace-nowrap">
@@ -376,7 +376,7 @@ export default function ErrorsPage() {
             {selected ? (
               <ErrorDetail event={selected} />
             ) : (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 Select an error from the list to view details
               </p>
             )}

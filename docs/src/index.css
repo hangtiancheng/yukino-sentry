@@ -19,7 +19,7 @@
   }
 
   :where(a, button, [tabindex]):focus-visible {
-    @apply outline-brand-500 outline-2 outline-offset-2 outline-solid;
+    @apply outline-2 outline-offset-2 outline-brand-500 outline-solid;
   }
 }
 

@@ -113,7 +113,7 @@ export function LogControls() {
                         {name.slice(separator + 1)}
                       </span>
                       {separator >= 0 && (
-                        <span className="text-muted-foreground block text-[11px]">
+                        <span className="block text-[11px] text-muted-foreground">
                           {name.slice(0, separator)}
                         </span>
                       )}
