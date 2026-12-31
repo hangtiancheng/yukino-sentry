@@ -1,0 +1,87 @@
+{
+  "name": "yukino-sentry",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser and Node.js observability SDK, telemetry collector, dashboard and documentation.",
+  "license": "MIT",
+  "author": "hangtiancheng <https://github.com/hangtiancheng>",
+  "homepage": "https://github.com/hangtiancheng/yukino-sentry#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hangtiancheng/yukino-sentry.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hangtiancheng/yukino-sentry/issues"
+  },
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "type": "module",
+  "workspaces": [
+    "client",
+    "docs",
+    "sentry",
+    "server"
+  ],
+  "scripts": {
+    "prepare": "husky",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "clean": "pnpm -r run clean",
+    "format": "prettier --write .",
+    "typecheck": "pnpm sdk:build && pnpm -r --workspace-concurrency=1 run typecheck",
+    "dev": "pnpm sdk:build && concurrently -k \"pnpm client:dev\" \"pnpm server:dev\"",
+    "dev:webpack": "pnpm sdk:build && concurrently -k \"pnpm client:dev:webpack\" \"pnpm server:dev\"",
+    "build": "pnpm sdk:build && pnpm build:apps",
+    "preview": "concurrently -k \"pnpm client:preview\" \"pnpm server:start\"",
+    "preview:webpack": "concurrently -k \"pnpm client:preview:webpack\" \"pnpm server:start\"",
+    "docs:dev": "pnpm --filter docs dev",
+    "docs:build": "pnpm --filter docs build",
+    "client:test": "pnpm --filter client test",
+    "client:dev": "pnpm --filter client dev",
+    "client:dev:webpack": "pnpm --filter client dev:webpack",
+    "client:build": "pnpm --filter client build",
+    "client:build:webpack": "pnpm --filter client build:webpack",
+    "client:preview": "pnpm --filter client preview",
+    "client:preview:webpack": "pnpm --filter client preview:webpack",
+    "server:dev": "pnpm --filter server dev",
+    "server:build": "pnpm --filter server build",
+    "fmt": "pnpm format",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:built && pnpm build:apps && pnpm client:build:webpack",
+    "ci": "pnpm check",
+    "test": "pnpm sdk:build && pnpm test:built",
+    "test:built": "pnpm sdk:test && pnpm --filter @yukino.js/sentry test:built && pnpm server:test && pnpm client:test",
+    "test:coverage": "pnpm --filter @yukino.js/sentry test:coverage",
+    "build:apps": "pnpm server:build && pnpm client:build && pnpm docs:build",
+    "build:webpack": "pnpm sdk:build && pnpm server:build && pnpm client:build:webpack",
+    "start": "pnpm server:start",
+    "docs:preview": "pnpm --filter docs preview",
+    "server:start": "pnpm --filter server start",
+    "server:test": "pnpm --filter server test",
+    "sdk:build": "pnpm --filter @yukino.js/sentry build",
+    "sdk:dev": "pnpm --filter @yukino.js/sentry build:watch",
+    "sdk:test": "pnpm --filter @yukino.js/sentry test",
+    "sdk:pack": "pnpm --filter @yukino.js/sentry pack"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.19.2",
+    "concurrently": "^10.0.6",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "eslint-plugin-unicorn": "^64.0.0",
+    "globals": "^17.13.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.71.1",
+    "prettier": "^3.9.9"
+  },
+  "lint-staged": {
+    "*.{json,jsonc,js,cjs,mjs,jsx,ts,cts,mts,tsx,html,css,md,yml,yaml}": "prettier --write --ignore-unknown"
+  }
+}

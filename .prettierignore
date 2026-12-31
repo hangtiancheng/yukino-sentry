@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+**/dist/
+**/dist-webpack/
+**/logs/
+**/coverage/
+**/src/generated/
+sentry/skills/

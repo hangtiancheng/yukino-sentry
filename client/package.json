@@ -1,0 +1,75 @@
+{
+  "name": "client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "React dashboard for browsing Yukino Sentry telemetry and replaying sessions.",
+  "license": "MIT",
+  "author": "hangtiancheng <https://github.com/hangtiancheng>",
+  "homepage": "https://github.com/hangtiancheng/yukino-sentry/tree/main/client#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hangtiancheng/yukino-sentry.git",
+    "directory": "client"
+  },
+  "bugs": {
+    "url": "https://github.com/hangtiancheng/yukino-sentry/issues"
+  },
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test test/*.test.ts",
+    "gen:routes": "node ./scripts/generate-routes.ts",
+    "build": "pnpm gen:routes && tsc -b && vite build",
+    "preview": "vite preview",
+    "dev:webpack": "webpack serve --config webpack.config.ts --mode development",
+    "build:webpack": "pnpm gen:routes && tsc -b && webpack --config webpack.config.ts --mode production",
+    "preview:webpack": "vite preview --outDir dist-webpack",
+    "typecheck": "pnpm gen:routes && tsc -b --noEmit",
+    "format": "prettier --write --ignore-path ../.prettierignore --ignore-path ../.gitignore .",
+    "clean": "node --input-type=module -e \"import {rmSync} from 'node:fs'; for (const path of ['dist', 'dist-webpack', 'src/generated']) rmSync(path,{recursive:true,force:true})\"",
+    "lint": "pnpm -w exec eslint client",
+    "check": "pnpm typecheck && pnpm lint"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@rrweb/replay": "2.1.0",
+    "@tanstack/react-virtual": "^3.14.14",
+    "@yukino.js/sentry": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.54.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.4",
+    "recharts": "3.8.0",
+    "shadcn": "^4.21.4",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss": "^4.3.3",
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/babel__core": "^7.20.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "esbuild-loader": "^4.5.0",
+    "html-webpack-plugin": "^5.6.8",
+    "postcss-loader": "^8.2.1",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.3.4",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.1",
+    "webpack-dev-server": "^6.1.0"
+  }
+}

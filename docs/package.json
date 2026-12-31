@@ -1,0 +1,50 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Yukino Sentry documentation website built with Lit and Tailwind CSS.",
+  "license": "MIT",
+  "author": "hangtiancheng <https://github.com/hangtiancheng>",
+  "homepage": "https://github.com/hangtiancheng/yukino-sentry/tree/main/docs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hangtiancheng/yukino-sentry.git",
+    "directory": "docs"
+  },
+  "bugs": {
+    "url": "https://github.com/hangtiancheng/yukino-sentry/issues"
+  },
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit && tsc -p tsconfig.snippets.json",
+    "format": "prettier --write --ignore-path ../.prettierignore --ignore-path ../.gitignore .",
+    "preview": "vite preview",
+    "clean": "node --input-type=module -e \"import {rmSync} from 'node:fs'; for (const path of ['dist']) rmSync(path,{recursive:true,force:true})\"",
+    "lint": "pnpm -w exec eslint docs",
+    "check": "pnpm typecheck && pnpm lint"
+  },
+  "dependencies": {
+    "@yukino.js/lit-jsx": "^0.0.2",
+    "lit": "^3.3.3",
+    "lucide-static": "^1.54.0",
+    "motion": "^13.5.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@yukino.js/sentry": "workspace:*",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.4",
+    "vue": "^3.5.43"
+  }
+}

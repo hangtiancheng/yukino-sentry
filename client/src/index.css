@@ -1,0 +1,535 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans:
+    "Sarasa Gothic SC", "PingFang SC", "Microsoft YaHei", "SF Mono", Menlo,
+    "Cascadia Code", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "SF Mono", Menlo, "Cascadia Code", "Sarasa Gothic SC", "PingFang SC",
+    "Microsoft YaHei", monospace;
+  --font-display: var(--font-sans);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-signal: var(--signal);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  @apply scheme-light;
+  --brand-blue: #165dff;
+  --background: #f3f6fc;
+  --foreground: #14243b;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand-blue);
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0fa;
+  --secondary-foreground: #25415f;
+  --muted: #eef3fa;
+  --muted-foreground: #52647d;
+  --accent: #e9f0ff;
+  --accent-foreground: #164ab9;
+  --destructive: #b83254;
+  --border: #dce5f0;
+  --input: #d7e2ef;
+  --ring: #165dff;
+  --chart-1: #d1496b;
+  --chart-2: #165dff;
+  --chart-3: #008988;
+  --chart-4: #6151d1;
+  --chart-5: #bd6819;
+  --signal: #007b83;
+  --radius: 0.75rem;
+  --sidebar: #fbfdff;
+  --sidebar-foreground: #243954;
+  --sidebar-primary: #165dff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9f0ff;
+  --sidebar-accent-foreground: #164ab9;
+  --sidebar-border: #dde7f3;
+  --sidebar-ring: #165dff;
+}
+
+.dark {
+  @apply scheme-dark;
+  --background: #0a1424;
+  --foreground: #e9f1ff;
+  --card: #111e32;
+  --card-foreground: var(--foreground);
+  --popover: #16253b;
+  --popover-foreground: var(--foreground);
+  --primary: #75a3ff;
+  --primary-foreground: #07162d;
+  --secondary: #1d304d;
+  --secondary-foreground: #dce8fc;
+  --muted: #192b43;
+  --muted-foreground: #a7b7cf;
+  --accent: #1d3460;
+  --accent-foreground: #b5ceff;
+  --destructive: #ff809a;
+  --border: #263951;
+  --input: #304662;
+  --ring: #75a3ff;
+  --chart-1: #f27997;
+  --chart-2: #71a2ff;
+  --chart-3: #25d2ce;
+  --chart-4: #b09dff;
+  --chart-5: #f6b26b;
+  --signal: #54dbd5;
+  --sidebar: #0d192b;
+  --sidebar-foreground: #c2d1e7;
+  --sidebar-primary: #84aeff;
+  --sidebar-primary-foreground: #07162d;
+  --sidebar-accent: #182d51;
+  --sidebar-accent-foreground: #c3d7ff;
+  --sidebar-border: #263951;
+  --sidebar-ring: #75a3ff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+.workspace-shell {
+  @apply grid min-h-dvh grid-cols-[208px_minmax(0,1fr)] max-[1080px]:grid-cols-[64px_minmax(0,1fr)] max-[760px]:block;
+}
+
+.workspace-sidebar {
+  @apply sticky top-0 flex h-dvh flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground max-[760px]:relative max-[760px]:z-9 max-[760px]:h-auto max-[760px]:border-x-0 max-[760px]:border-b;
+}
+
+.workspace-brand {
+  @apply flex min-h-19.75 items-center gap-2.5 px-4.25 max-[1080px]:min-h-15.5 max-[1080px]:justify-center max-[1080px]:px-0 max-[760px]:min-h-14 max-[760px]:justify-start max-[760px]:px-3.5;
+}
+
+.workspace-mark {
+  @apply grid size-9.25 flex-none place-items-center rounded-[11px] bg-(--brand-blue) text-white shadow-[0_5px_12px_#165dff35];
+}
+
+.workspace-brand-title {
+  @apply text-[15px] leading-[1.3] font-medium tracking-[-0.02em] whitespace-nowrap text-foreground max-[1080px]:hidden max-[760px]:block;
+}
+
+.workspace-brand-title strong {
+  @apply font-[720];
+}
+
+.workspace-brand-title small {
+  @apply mt-0.5 block text-[10px] tracking-normal text-muted-foreground max-[760px]:hidden;
+}
+
+.workspace-navigation {
+  @apply grid gap-1.25 px-2.75 py-3.25 max-[760px]:grid-cols-5 max-[760px]:gap-0.75 max-[760px]:px-2 max-[760px]:pt-0 max-[760px]:pb-1.5;
+}
+
+.workspace-link {
+  @apply flex min-h-10.75 items-center gap-2.75 rounded-[8px] px-3 text-[13px] font-[550] text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-[1080px]:justify-center max-[1080px]:px-0 max-[760px]:min-h-11 max-[760px]:flex-col max-[760px]:gap-0.75 max-[760px]:px-0.5 max-[760px]:text-[clamp(9px,2.55vw,11px)] max-[760px]:whitespace-nowrap;
+}
+
+.workspace-link span {
+  @apply max-[1080px]:hidden max-[760px]:inline;
+}
+
+.workspace-link svg {
+  @apply max-[760px]:size-3.5;
+}
+
+.workspace-link-active {
+  @apply bg-sidebar-accent font-[690] text-sidebar-accent-foreground max-[760px]:shadow-[inset_0_-2px_0_var(--sidebar-primary)];
+}
+
+.workspace-sidebar-foot {
+  @apply mx-3 mt-auto mb-4.25 flex items-center gap-2 border-t border-sidebar-border px-1.5 pt-4 text-[11px] text-muted-foreground max-[1080px]:hidden;
+}
+
+.workspace-main {
+  @apply min-w-0;
+}
+
+.workspace-header {
+  @apply sticky top-0 z-8 flex min-h-15.5 items-center justify-between gap-3.5 border-b bg-card/91 px-[clamp(16px,2.6vw,36px)] backdrop-blur-[14px] max-[760px]:min-h-12.75;
+}
+
+.workspace-header [data-slot="button"] {
+  @apply text-foreground;
+}
+
+.workspace-crumb {
+  @apply flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground;
+}
+
+.workspace-crumb > :is(span, svg) {
+  @apply max-[440px]:hidden;
+}
+
+.workspace-crumb strong {
+  @apply font-[650] text-foreground;
+}
+
+.collector-status {
+  @apply inline-flex min-h-6.75 items-center gap-1.75 rounded-full bg-[color-mix(in_srgb,var(--signal)_11%,var(--card))] px-2.25 text-[11px] font-[650] whitespace-nowrap text-signal max-[365px]:px-1.75;
+}
+
+.collector-status i {
+  @apply size-1.5 rounded-full bg-current;
+}
+
+.collector-error {
+  @apply bg-[color-mix(in_srgb,var(--destructive)_10%,var(--card))] text-destructive;
+}
+
+.workspace-content {
+  @apply mx-auto flex max-w-[1540px] min-w-0 flex-col gap-4.5 px-[clamp(16px,2.6vw,36px)] pt-5.5 pb-11 max-[760px]:pt-3.5;
+}
+
+.workspace-page-title {
+  @apply mt-px mb-1;
+}
+
+.workspace-page-title h1 {
+  @apply text-[clamp(27px,4vw,36px)] font-[720] tracking-[-0.045em] text-foreground;
+}
+
+.workspace-page-title p {
+  @apply text-sm text-muted-foreground;
+}
+
+.log-toolbar,
+.log-toolbar-fields {
+  @apply flex min-w-0 flex-wrap items-center gap-2.25;
+}
+
+.log-toolbar {
+  @apply justify-between;
+}
+
+.log-update-time {
+  @apply text-[11px] text-muted-foreground tabular-nums max-[760px]:hidden;
+}
+
+.source-filter {
+  @apply flex gap-0.75 rounded-[9px] border bg-muted p-0.75;
+}
+
+.source-filter button {
+  @apply min-h-7 cursor-pointer rounded-[6px] px-2.5 text-xs font-[570] text-muted-foreground hover:text-foreground max-sm:min-h-10;
+}
+
+.source-filter button[aria-pressed="true"] {
+  @apply bg-card text-primary shadow-[0_1px_3px_#19365b18];
+}
+
+.log-toolbar-fields [data-slot="select-trigger"],
+.log-toolbar-fields [data-slot="button"],
+.probe-actions [data-slot="button"] {
+  @apply border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground;
+}
+
+.overview-stack {
+  @apply grid min-w-0 gap-4.25;
+}
+
+.signal-hero {
+  @apply grid min-h-55 grid-cols-[minmax(0,1fr)_minmax(245px,39%)] items-center gap-[clamp(20px,5vw,62px)] overflow-hidden rounded-[15px] border border-primary/15 bg-accent/60 p-[clamp(20px,3vw,37px)] text-foreground max-[760px]:min-h-0 max-[760px]:grid-cols-1 max-[760px]:gap-4.5;
+}
+
+.signal-copy {
+  @apply min-w-0;
+}
+
+.signal-mark {
+  @apply mb-3.75 grid size-10.25 flex-none place-items-center rounded-[11px] border border-primary/15 bg-card text-primary max-[760px]:hidden;
+}
+
+.signal-copy h1 {
+  @apply m-0 text-[clamp(28px,4.25vw,51px)] leading-[1.04] font-[720] tracking-[-0.055em];
+}
+
+.signal-copy p {
+  @apply mt-3 max-w-[37ch] text-[clamp(13px,1.4vw,15px)] leading-normal text-muted-foreground;
+}
+
+.signal-pane {
+  @apply min-w-0 rounded-[12px] border bg-card p-3.25 text-card-foreground;
+}
+
+.signal-heading,
+.signal-summary {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.signal-heading span:first-child {
+  @apply text-xs font-[650];
+}
+
+.signal-heading span:last-child {
+  @apply text-[10px] whitespace-nowrap text-muted-foreground;
+}
+
+.signal-bars {
+  @apply my-2.5 grid h-16.5 grid-cols-24 gap-0.75;
+}
+
+.signal-bars div {
+  @apply flex flex-col justify-end overflow-hidden rounded-t-[3px] bg-muted;
+}
+
+.signal-browser {
+  @apply bg-chart-2;
+}
+
+.signal-node {
+  @apply bg-chart-3;
+}
+
+.signal-summary span {
+  @apply flex items-center gap-1.25 text-[11px] whitespace-nowrap text-muted-foreground;
+}
+
+.signal-summary span:first-child svg {
+  @apply text-chart-2;
+}
+
+.signal-summary span:last-child svg {
+  @apply text-chart-3;
+}
+
+.signal-summary strong {
+  @apply ms-0.75 text-card-foreground tabular-nums;
+}
+
+.overview-metrics {
+  @apply grid grid-cols-5 gap-2.5 max-[760px]:grid-cols-3 max-[450px]:grid-cols-2;
+}
+
+.metric-card {
+  @apply gap-0 py-3.25;
+}
+
+.metric-card [data-slot="card-header"] {
+  @apply px-3.25;
+}
+
+.metric-top {
+  @apply flex items-center justify-between gap-1 text-xs font-semibold text-muted-foreground;
+}
+
+.metric-icon {
+  @apply grid size-7.5 flex-none place-items-center rounded-[7px] bg-accent text-primary max-[380px]:hidden;
+}
+
+.metric-error {
+  @apply bg-[color-mix(in_srgb,var(--destructive)_12%,var(--card))] text-destructive;
+}
+
+.metric-cyan {
+  @apply bg-[color-mix(in_srgb,var(--signal)_12%,var(--card))] text-signal;
+}
+
+.metric-value {
+  @apply text-[clamp(23px,2.8vw,30px)] tracking-[-0.04em] tabular-nums;
+}
+
+.metric-hint {
+  @apply text-[11px] text-muted-foreground;
+}
+
+.probe-controls {
+  @apply flex min-w-0 flex-wrap items-center justify-between gap-x-3.5 gap-y-2.25 rounded-[11px] border bg-card px-3.25 py-2.5;
+}
+
+.probe-copy,
+.probe-actions {
+  @apply flex items-center gap-2;
+}
+
+.probe-actions {
+  @apply flex-wrap max-sm:w-full max-sm:*:min-h-10 max-sm:*:flex-1;
+}
+
+.probe-copy > svg {
+  @apply me-0.75 flex-none text-signal;
+}
+
+.probe-copy strong {
+  @apply text-xs;
+}
+
+.probe-copy p,
+.probe-status {
+  @apply text-[11px] text-muted-foreground;
+}
+
+.probe-status {
+  @apply w-full ps-7.25;
+}
+
+.overview-charts {
+  @apply grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-stretch gap-3.75 max-[760px]:grid-cols-1;
+}
+
+.overview-charts .recharts-cartesian-axis-tick text {
+  @apply fill-muted-foreground;
+}
+
+.chart-empty {
+  @apply flex min-h-66 flex-col items-center justify-center gap-1.75 rounded-[9px] bg-muted p-5 text-center text-xs text-muted-foreground;
+}
+
+.chart-empty svg {
+  @apply text-primary;
+}
+
+.chart-empty strong {
+  @apply text-foreground;
+}
+
+.mix-chart {
+  @apply relative grid min-h-42 items-center;
+}
+
+.mix-total {
+  @apply pointer-events-none absolute inset-0 grid place-content-center justify-items-center;
+}
+
+.mix-total strong {
+  @apply text-2xl leading-[1.1] tracking-[-0.035em];
+}
+
+.mix-total span {
+  @apply text-[11px] text-muted-foreground;
+}
+
+.mix-empty {
+  @apply size-34.75 justify-self-center rounded-full border-13 border-muted;
+}
+
+.mix-legend {
+  @apply grid gap-1.75;
+}
+
+.mix-legend li {
+  @apply grid grid-cols-[8px_1fr_auto] items-center gap-2 text-xs text-muted-foreground;
+}
+
+.mix-legend i {
+  @apply size-2 rounded-[3px];
+}
+
+.mix-legend strong {
+  @apply text-foreground tabular-nums;
+}
+
+.table-link {
+  @apply flex items-center gap-1.25 text-xs font-[650] whitespace-nowrap text-primary hover:underline;
+}
+
+.recent-table {
+  @apply w-full min-w-123.75 text-start text-xs max-[600px]:min-w-0 max-[600px]:table-fixed;
+}
+
+.recent-table :is(th, td) {
+  @apply border-b px-2 py-2.5 text-start;
+}
+
+.recent-table :is(th, td):nth-child(n + 3) {
+  @apply max-[600px]:hidden;
+}
+
+.recent-table th {
+  @apply text-[11px] font-[620] text-muted-foreground;
+}
+
+.recent-table tbody tr:last-child td {
+  @apply border-b-0;
+}
+
+.recent-table tbody tr:hover {
+  @apply bg-muted;
+}
+
+.recent-table td:first-child {
+  @apply w-1/2 max-[600px]:w-[74%];
+}
+
+.recent-table td:first-child > span {
+  @apply block max-w-[min(35vw,380px)] truncate font-[650] max-[600px]:max-w-full;
+}
+
+.recent-table td:first-child > small {
+  @apply block truncate text-[10px] text-muted-foreground;
+}
+
+.recent-table td:first-child > .recent-mobile-meta {
+  @apply hidden max-[600px]:block;
+}
+
+.recent-table td:last-child {
+  @apply whitespace-nowrap text-muted-foreground tabular-nums;
+}
+
+.recent-empty {
+  @apply py-4 text-[13px] text-muted-foreground;
+}
+
+.event-error {
+  @apply text-destructive;
+}
+
+.source-badge {
+  @apply inline-flex items-center gap-1.25 rounded-[5px] bg-[color-mix(in_srgb,var(--primary)_11%,var(--card))] px-1.5 py-0.75 text-[11px] font-[650] whitespace-nowrap text-primary before:size-1.25 before:rounded-full before:bg-current before:content-[''];
+}
+
+.source-node {
+  @apply bg-[color-mix(in_srgb,var(--signal)_11%,var(--card))] text-signal;
+}

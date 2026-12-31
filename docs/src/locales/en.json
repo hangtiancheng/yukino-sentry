@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "Yukino Sentry | Browser and Node.js monitoring",
+    "description": "Capture errors, requests and Web Vitals with one TypeScript SDK. Inspect browser and Node.js events together in a self-hosted dashboard."
+  },
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "getStarted": "Get started",
+    "starOnGithub": "Star on GitHub",
+    "copyFailed": "Copy failed"
+  },
+  "nav": {
+    "showcase": "Live demo",
+    "features": "Features",
+    "install": "Get started",
+    "faq": "FAQ",
+    "getStarted": "Get started"
+  },
+  "hero": {
+    "badge": "v{version} · Open source",
+    "badgeNote": "MIT licensed",
+    "titleA": "Track errors across",
+    "titleHighlight": "browser and Node.js.",
+    "subtitle": "Follow a failed request from a click to the server stack. Send reports to your own collector and inspect both sides of the trace in one dashboard.",
+    "getStarted": "Get started",
+    "starGithub": "Star on GitHub",
+    "quick1": "Errors · auto-captured",
+    "quick2": "Vitals · LCP / INP / CLS",
+    "quick3": "Tracking · PV / clicks / exposure",
+    "stat1Value": "17",
+    "stat1Label": "event types",
+    "stat2Value": "4",
+    "stat2Label": "integrations",
+    "stat3Value": "3",
+    "stat3Label": "optional plugins",
+    "stat4Value": "100%",
+    "stat4Label": "TypeScript"
+  },
+  "showcase": {
+    "eyebrow": "Live demo",
+    "titleA": "Watch your site",
+    "titleHighlight": "report itself",
+    "description": "Explore a simulated checkout, pricing page and performance report. Switch to the dashboard for a summary of the sample data.",
+    "tabConsole": "Console",
+    "tabDashboard": "Dashboard",
+    "statusLive": "demo",
+    "statusSession": "session",
+    "scenes": {
+      "error": {
+        "prompt": "GET /checkout · session 8f3a2c"
+      },
+      "journey": {
+        "prompt": "GET /pricing · session 8f3a2c"
+      },
+      "vitals": {
+        "prompt": "GET /dashboard · session 8f3a2c"
+      }
+    },
+    "caption": "Add the performance, exposure and recording plugins to collect those signals in your application.",
+    "vitalsTitle": "Core Web Vitals",
+    "vitalsGood": "good",
+    "vitalsWatch": "watch",
+    "eventsTitle": "Events · last 12h",
+    "eventsUnit": "events",
+    "errorsTitle": "Top errors",
+    "error1Meta": "checkout · 42 / 7d",
+    "error2Meta": "xhr · 17 / 7d"
+  },
+  "features": {
+    "eyebrow": "Capabilities",
+    "titleA": "From browser to server,",
+    "titleHighlight": "one small SDK",
+    "description": "Connect page views, exceptions and outbound requests with trace IDs. Choose which events to collect and send them to your endpoint.",
+    "items": {
+      "errorCapture": {
+        "title": "Error capture",
+        "description": "Collect runtime errors, failed requests and unhandled rejections. Add React and Vue integrations for framework errors, or opt into masked browser recordings for replay."
+      },
+      "journeyTracking": {
+        "title": "Declarative behavior tracking",
+        "description": "Track visits and dwell time automatically. Mark clicks with yukino-sentry-* attributes, observe elements with ExposurePlugin or send a custom event."
+      },
+      "webVitals": {
+        "title": "Web Vitals & timing",
+        "description": "LCP, FCP, CLS, INP and TTFB plus first-screen paint, navigation and resource timing, long tasks and memory — collected from real visits via PerformanceObserver and web-vitals."
+      },
+      "whiteScreenReplay": {
+        "title": "White-screen detection",
+        "description": "Multi-point viewport sampling detects pages that never render, with a skeleton-screen baseline mode — a blank page reports itself instead of failing silently."
+      },
+      "offlineResilient": {
+        "title": "Built for bad networks",
+        "description": "Events share repeated context in compact batches, retry delivery with backoff, and recover from a bounded browser cache."
+      },
+      "pluginSystem": {
+        "title": "Hooks & plugins",
+        "description": "Filter and redact reports with hooks. Add performance, exposure or replay capture, or register your own plugin."
+      }
+    },
+    "footnote": "Enable optional plugins after initialization. Call destroy() when you unload the integration.",
+    "exploreHooks": "Browse the API"
+  },
+  "workflow": {
+    "eyebrow": "Three steps",
+    "titleA": "From install",
+    "titleHighlight": "to insight",
+    "description": "Run the reference collector and dashboard, or decode versioned batches in your own service.",
+    "steps": {
+      "install": {
+        "title": "Install",
+        "description": "Use ESM or CommonJS with TypeScript declarations. Import the Node.js SDK and framework integrations from separate entry points."
+      },
+      "init": {
+        "title": "Initialize",
+        "description": "Pass a dsn and capture starts — errors, HTTP, routing, page views and white-screen detection are on by default; vitals, replay and exposure are opt-in plugins."
+      },
+      "insight": {
+        "title": "Insight",
+        "description": "Inspect the failed request, follow the trace ID and check mapped stack frames when source maps are available."
+      }
+    }
+  },
+  "install": {
+    "eyebrow": "Get started",
+    "titleA": "Running in",
+    "titleHighlight": "under a minute",
+    "description": "Point the browser SDK at the collector path. In Node.js use an absolute URL and flush before short-lived jobs exit.",
+    "tabVanilla": "Vanilla",
+    "tabReact": "React",
+    "tabVue": "Vue",
+    "checks1": "Only a dsn is required",
+    "checks2": "ESM + CJS · fully typed",
+    "checks3": "MIT licensed",
+    "ctaTitle": "Ready to try it?",
+    "ctaBody": "Open the package guide for configuration, event schemas and integration examples.",
+    "ctaPrimary": "Get started",
+    "ctaSecondary": "Star on GitHub",
+    "tabNode": "Node.js"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "titleA": "Questions,",
+    "titleHighlight": "answered",
+    "bodyA": "Share questions on",
+    "bodyB": "and include the SDK version.",
+    "items": {
+      "data": {
+        "question": "What does the SDK send?",
+        "answer": "Default browser reports include page views, dwell time, tracked clicks and errors. Reports can include identifiers, stacks, paths and breadcrumbs. Plugins add performance data, exposures and compressed screen recordings. Node.js includes runtime information."
+      },
+      "size": {
+        "question": "How big is it?",
+        "answer": "The core is lean and has no framework dependencies. Heavier dependencies like rrweb, pako and FingerprintJS are dynamically imported only when the matching capability is enabled, and framework adapters and dev tools ship as separate subpath exports so they are never bundled with the core."
+      },
+      "frameworks": {
+        "question": "Which frameworks are supported?",
+        "answer": "Any vanilla JS app works out of the box. React ships an error boundary, Vue 3 a global error-handler plugin, and reportFrameworkError covers everything else. Vite and webpack dev-server plugins mock the report endpoint and resolve source maps during development."
+      },
+      "manual": {
+        "question": "How do I report events manually or add custom tracking?",
+        "answer": "Call traceError for exceptions, traceCustomEvent for business events and tracePerformance for custom measurements. Use tracePageView for a virtual visit when automatic routing does not cover it."
+      },
+      "spa": {
+        "question": "Does it work with SPAs and micro-frontends?",
+        "answer": "History and hash navigation generate automatic page views. Use isInitialized() to avoid duplicate setup. Call flush() before destroy() on unmount. A persisted offline queue can survive a reload in the same tab."
+      },
+      "privacy": {
+        "question": "Can I control what leaves the browser?",
+        "answer": "Use beforeSend to redact or drop events before queueing. beforeSendBatch runs before transport and afterSend observes successful dispatch. Fingerprinting, response previews and replay are opt-in. Block sensitive DOM regions and review recordings before deployment."
+      },
+      "offline": {
+        "question": "What happens on flaky connections?",
+        "answer": "The SDK waits for a Fetch response during normal delivery, retries temporary failures, and uses Beacon or keepalive Fetch on browser page exit. A bounded browser cache restores pending reports on startup."
+      },
+      "license": {
+        "question": "Is it open source?",
+        "answer": "MIT. No account, no required SaaS — the SDK talks to your own endpoint, and the repo ships a reference ingest server you can self-host."
+      }
+    }
+  },
+  "footer": {
+    "description": "Self-hosted monitoring for browser and Node.js applications.",
+    "productTitle": "Product",
+    "linkShowcase": "Live demo",
+    "linkFeatures": "Features",
+    "linkInstall": "Get started",
+    "linkFaq": "FAQ",
+    "resourcesTitle": "Resources",
+    "externalNpm": "npm",
+    "externalIssues": "Issues",
+    "externalLicense": "License",
+    "copyright": "hangtiancheng. All rights reserved.",
+    "tagline": "Built with yukino.js"
+  }
+}

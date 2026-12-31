@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Capture errors, requests and Web Vitals with one TypeScript SDK. Inspect browser and Node.js events together in a self-hosted dashboard."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      property="og:title"
+      content="Yukino Sentry | Browser and Node.js monitoring"
+    />
+    <meta
+      property="og:description"
+      content="Capture errors, requests and Web Vitals with one TypeScript SDK. Inspect browser and Node.js events together in a self-hosted dashboard."
+    />
+    <title>Yukino Sentry | Browser and Node.js monitoring</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("yukino-theme");
+          var dark = stored === "dark";
+          if (dark) document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "#131314" : "#ffffff");
+        } catch (error) {}
+      })();
+    </script>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/h-mark.svg"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/h-icon.svg"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="1024x1024"
+      href="/h-mark.png"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="1024x1024"
+      href="/h-icon.png"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/apple-touch-icon-180x180.png"
+    />
+    <script src="/theme-icon.js" data-theme-key="yukino-theme"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
